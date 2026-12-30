@@ -7,9 +7,9 @@ import { kv, put } from './db.js';
 import { esc, toast } from './dom.js';
 import { BODIES, KEY, NOTES, S, SETS, VER, VIG, app, notesReady, save } from './state.js';
 import { isWrong, mday, res, streak } from './stats.js';
-import { applyNotes, autoVault } from './sync.js';
+import { applyNotes } from './sync.js';
 
-const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real'];
+const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real', 'motion'];
 const script = (name, src = `src/ui/${name}.js`) =>
   new Promise((ok, no) => {
     const el = document.createElement('script');
@@ -129,8 +129,6 @@ async function start() {
   window.L3start();
   startSync();
   refreshCalendar();
-  autoVault().catch(() => {});
-  addEventListener('focus', () => autoVault().catch(() => {}));
 }
 async function refreshCalendar() {
   if (!cloudOn() || !login()) return;

@@ -13,6 +13,7 @@ const FILES = [
   'src/css/ui/app.css',
   'src/css/ui/b.css',
   'src/css/ui/core.css',
+  'src/css/ui/glass.css',
   'src/css/ui/hoc.css',
   'src/css/ui/plex.css',
   'src/css/ui/prac.css',
@@ -46,12 +47,12 @@ const FILES = [
   'src/ui/edit.js',
   'src/ui/hoc.js',
   'src/ui/lich.js',
+  'src/ui/motion.js',
   'src/ui/prac.js',
   'src/ui/real.js',
   'src/ui/titles.js',
   'src/ui/views.js',
   'vendor/katex.min.js',
-  'vendor/markdown-it.min.js',
 ];
 
 const get = (u) => fetch(new Request(u, { cache: 'no-cache' }));

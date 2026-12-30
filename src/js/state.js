@@ -47,11 +47,13 @@ export const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
     if (app.saved) app.saved(); // account.js nghe để gửi tiến độ lên mạng
+    return true;
   } catch (e) {
     if (storeOK) {
       storeOK = false;
       alert('Trình duyệt không cho lưu tiến độ. Hãy mở file bằng Chrome hoặc Edge.');
     }
+    return false;
   }
 };
 export const NB = {};

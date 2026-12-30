@@ -65,7 +65,6 @@ export async function switchUser() {
     bodies: null,
     notes: null,
     info: null,
-    dir: null,
   });
   if (kept) localStorage.setItem(PROGRESS, kept);
   else localStorage.removeItem(PROGRESS);
