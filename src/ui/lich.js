@@ -78,13 +78,18 @@ const fromG = (e, cal) => {
   if (f(b) !== '00:00' || !o.length) o.push({ ...base, d, a: k, b: f(b) });
   return o;
 };
+/* ngày thi: ngày tự đặt (P.xm) thắng, không đặt thì lấy sự kiện thi trong lịch */
+const pickEx = () => {
+  const x = P.ev.filter((e) => isEx(e) && e.d >= P.today).sort((a, b) => (a.d < b.d ? -1 : 1))[0];
+  P.ex = (!P.xm && x) || null;
+  if (P.xm || x) P.exam = P.xm || x.d;
+  PLC = null;
+};
 /* nhận lịch mới: tìm ngày thi, bỏ các lịch người dùng đã tắt, rồi xếp lại */
 const setEv = (L, at) => {
   P.all = L;
   P.ev = L.filter((e) => !P.off[e.cal]);
-  const x = P.ev.filter((e) => isEx(e) && e.d >= P.today).sort((a, b) => (a.d < b.d ? -1 : 1))[0];
-  P.ex = x || null;
-  if (x) P.exam = x.d;
+  pickEx();
   P.sync = at || Date.now();
   PLC = null;
 };
@@ -768,10 +773,15 @@ const chW = () =>
         `<button type="button" data-a="swi:${k}" class="${P.win.includes(k) ? 'on' : ''}" aria-pressed="${P.win.includes(k)}"><b>${n}</b><small class="n">${hm(a)} tới ${hm(b)}</small></button>`,
     )
     .join('')}</div>`;
-const exL = () =>
-  P.ex
-    ? `<b>${esc(P.ex.t)}</b><small>${DN[dow(P.ex.d)]} ${dm(P.ex.d)}/${P.ex.d.slice(0, 4)}, ${P.ex.a}</small>`
-    : `<b>Ngày thi</b><small>Chưa thấy trong lịch</small><input type="date" id="exd1" aria-label="Ngày thi" value="${P.exam}" min="${addD(P.today, 60)}">`;
+const exL = () => {
+  const day = (d) => `${DN[dow(d)]} ${dm(d)}/${d.slice(0, 4)}`;
+  const set = `<input type="date" id="exd1" aria-label="Ngày thi" value="${P.exam}" min="${addD(P.today, 1)}">`;
+  if (P.xm)
+    return `<b>Ngày thi bạn đặt</b><small>${day(P.xm)}</small>${set}<button type="button" class="lnk" data-a="exauto">Lấy theo lịch</button>`;
+  return P.ex
+    ? `<b>${esc(P.ex.t)}</b><small>${day(P.ex.d)}, ${P.ex.a}. Sai thì chọn ngày khác</small>${set}`
+    : `<b>Ngày thi</b><small>Chưa thấy trong lịch</small>${set}`;
+};
 const clL = () => {
   const L = P.ev.filter((e) => isCls(e) && e.d >= P.today).sort((a, b) => (a.d < b.d ? -1 : 1));
   return L.length
@@ -831,9 +841,9 @@ document.addEventListener('change', (e) => {
     save1();
   }
   if (t.id === 'exd1' && t.value) {
-    P.exam = t.value;
-    PLC = null;
-    draw(0);
+    P.xm = t.value;
+    pickEx();
+    reS();
     save1();
   }
 });
@@ -844,7 +854,28 @@ const evF = (id, d) => {
     tk = taught(e);
   return `<div id="evs1"><h2>${esc(e.t)}</h2><p class="mu">${dayN(d)}, ${e.all ? 'cả ngày' : `${e.a} tới ${e.b}`}${e.free ? '. Đánh dấu rảnh nên buổi học có thể xếp cùng giờ' : ''}</p>${c ? `<h3>Lớp dạy bài nào?</h3><div class="lmp">${SUB.map((s) => `<details ${s.lm.some((n) => tk.includes(n.id)) ? 'open' : ''}><summary>${s.n}</summary>${s.lm.map((n) => `<label class="ckf"><input type="checkbox" value="${n.id}" ${tk.includes(n.id) ? 'checked' : ''}><span>LM${n.lm}. ${esc(n.title)}</span></label>`).join('')}</details>`).join('')}</div>` : ''}<div class="rw">${e.u ? `<a class="gh" href="${esc(e.u)}" target="_blank" rel="noopener">Mở trong Google Calendar</a>` : ''}<button class="pr" data-a="${c ? `tts:${esc(id)}` : 'shutd'}">${c ? 'Lưu' : 'Đóng'}</button></div></div>`;
 };
+/* trên điện thoại ô lịch thấp hơn ngón tay: chạm gần ô (trong vùng cao 44px) cũng mở được */
+document.addEventListener('click', (e) => {
+  if (wide() || e.target.closest('[data-a]')) return;
+  const col = e.target.closest('.dcl');
+  if (!col) return;
+  let best = null,
+    gap = Infinity;
+  for (const b of col.querySelectorAll('.ebk')) {
+    const r = b.getBoundingClientRect(),
+      y = Math.abs(e.clientY - (r.top + r.height / 2));
+    if (e.clientX >= r.left && e.clientX <= r.right && y <= Math.max(22, r.height / 2) && y < gap)
+      [best, gap] = [b, y];
+  }
+  if (best) best.click();
+});
 Object.assign(A, {
+  exauto: () => {
+    P.xm = '';
+    pickEx();
+    reS();
+    save1();
+  },
   wk: (n) => {
     st.wk = +n ? (st.wk || 0) + +n : 0;
     st.cd = null;

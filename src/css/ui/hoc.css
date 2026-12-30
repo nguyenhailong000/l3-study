@@ -2573,3 +2573,7 @@ a.gh {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.exr .lnk {
+  margin-left: 12px;
+}
