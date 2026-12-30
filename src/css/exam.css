@@ -55,6 +55,11 @@ body.dark img.mx {
 .opt:hover {
   border-color: var(--acc);
 }
+/* PDF của mock in đậm đáp án đúng: hiện đều nhau để không lộ trước khi chọn */
+.opt .qt b,
+.opt .qt strong {
+  font-weight: inherit;
+}
 .opt .qt p {
   margin: 0;
   padding: 0;
