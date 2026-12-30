@@ -1,0 +1,93 @@
+/* Liquid glass: chỉ cho lớp nổi (thanh tab, menu, sheet, thông báo, nút nổi). Nội dung vẫn đặc.
+   Nền kính đủ đậm để chữ giữ tương phản AA 4.5:1 dù phía sau là gì. Không đổ bóng. */
+.b {
+  --glass: color-mix(in srgb, var(--card) 84%, transparent);
+  --blur: blur(22px) saturate(1.8);
+  --rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -1px 0 rgb(255 255 255 / 0.05),
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.b .tab,
+.b #toast div,
+.b .ds,
+.b #zv button,
+.b .rbg {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--rim);
+}
+.b #toast div {
+  border-color: transparent;
+}
+.b .rbg::after {
+  box-shadow: none;
+}
+.b #dlg {
+  background: #0006;
+}
+/* bộ lọc: rãnh mờ, mục đang chọn sáng viền */
+.b .pt2 {
+  background: color-mix(in srgb, var(--soft) 70%, transparent);
+  box-shadow: var(--rim);
+}
+.b .pt2 .on {
+  box-shadow: var(--rim);
+}
+/* góc đồng tâm: bo ngoài = bo trong + khoảng đệm */
+.b .ds {
+  border-radius: 28px;
+}
+.b .ds button:not(.chs button) {
+  border-radius: max(9px, calc(28px - 22px));
+}
+.b .pt2 {
+  border-radius: 16px;
+}
+.b .pt2 button {
+  border-radius: 12px;
+}
+
+@media (max-width: 899px) {
+  /* thanh tab nổi, nội dung cuộn phía sau */
+  .b .fr {
+    position: relative;
+  }
+  .b .fr > .tab {
+    position: absolute;
+    z-index: 20;
+    left: 10px;
+    right: 10px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 5px;
+    border: 0;
+    border-radius: 28px;
+  }
+  .b .tab button {
+    padding: 6px 0;
+    border-radius: 23px;
+    color: color-mix(in srgb, var(--ink) 88%, var(--card));
+  }
+  .b .tab .on {
+    color: var(--act);
+    background: var(--card);
+    box-shadow: var(--rim);
+  }
+  .b .fr:has(> .tab) .scr {
+    padding-bottom: 96px;
+  }
+  /* sheet trượt từ dưới, kéo xuống để đóng */
+  .b #dlg {
+    align-items: end;
+    padding: 8px;
+  }
+  .b .ds::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: -10px auto 12px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+}

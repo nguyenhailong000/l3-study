@@ -8,7 +8,8 @@ App học offline, JavaScript modules và CSS thuần, không framework. GitHub 
 - Push lên `main` là app thật cập nhật ngay. `git pull` trước khi sửa.
 - Không đổi khóa `cfa3app-v1`, `id` câu hỏi và thứ tự `SETS`: tiến độ đã lưu dựa vào chúng.
 - Không đổi nội dung câu hỏi, đáp án, lời giải và cách chấm.
-- Chuyển động 150 đến 250 ms, chỉ `transform` và `opacity`, gần như không có khi chọn đáp án. Luôn bật, kể cả khi máy tắt hiệu ứng (chủ app quyết định): không viết `@media (prefers-reduced-motion)`.
+- Chuyển động 150 đến 250 ms, chỉ `transform` và `opacity`, gần như không có khi chọn đáp án. Luôn bật, kể cả khi máy tắt hiệu ứng (chủ app quyết định): không viết `@media (prefers-reduced-motion)`. Hai ngoại lệ chủ app yêu cầu, chỉ ở `ui/motion.js`: icon hiện dần từ mờ (`filter`) và lời giải mở bằng rèm (`clip-path`).
+- Liquid glass (`css/ui/glass.css`) chỉ cho lớp nổi, không đổ bóng, chữ giữ tương phản 4.5:1.
 
 ## Khi sửa
 

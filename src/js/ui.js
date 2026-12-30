@@ -9,7 +9,7 @@ import { BODIES, KEY, NOTES, S, SETS, VER, VIG, app, notesReady, save } from './
 import { isWrong, mday, res, streak } from './stats.js';
 import { applyNotes, autoVault } from './sync.js';
 
-const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real'];
+const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real', 'motion'];
 const script = (name, src = `src/ui/${name}.js`) =>
   new Promise((ok, no) => {
     const el = document.createElement('script');
