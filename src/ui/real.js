@@ -180,10 +180,15 @@ document.addEventListener('visibilitychange', () => document.hidden && persist()
 window.L3start = () => {
   hydrate();
   live = true;
+  /* Vừa nhận tiến độ từ máy khác: luôn nạp lại ngay, kể cả khi không vẽ lại. Nếu không,
+     lần ghi sau sẽ tưởng những bài máy kia vừa đọc hay sửa là đã bị xóa ở máy này. */
   RB.app.redraw = () => {
-    if (st.view === 'q' || st.view === 'note') return;
-    if (st.view === 'setup') { if (PG.plan) { hydrate(); st.view = 'home'; draw(1); } return; }
     hydrate();
+    if (st.view === 'q' || st.view === 'note') return;
+    if (st.view === 'setup') {
+      if (PG.plan) { st.view = 'home'; draw(1); }
+      return;
+    }
     draw(0);
   };
   st.view = PG.plan ? 'home' : 'setup';
