@@ -22,15 +22,14 @@ npm run dev
 
 | Muốn sửa | File |
 | --- | --- |
-| Màu, bóng, độ trong của kính | `src/css/tokens.css` |
-| Cỡ và khoảng cách trên iPhone | `src/css/phone.css` |
-| Cỡ chữ mặc định trên iPhone | `src/js/theme.js` (số 15) |
-| Thẻ, danh sách, nút lớn | `src/css/components.css` |
-| Thanh 5 tab | `src/css/nav.css`, `src/js/router.js` |
-| Màn hình làm bài | `src/js/pages/exam.js`, `src/css/exam.css` |
-| Trang note, biểu đồ | `src/js/figures.js`, `src/css/notes.css` |
-| Chữ và bố cục từng tab | `src/js/pages/` (home, test, topics, progress, profile…) |
-| Chuyển động | `src/css/motion.css` |
+| Màu và khung chung | `src/css/ui/core.css`, `b.css`; phần riêng của app (đăng nhập, tài khoản) ở `app.css` |
+| Menu, Tổng quan, Học, Công thức, Hồ sơ | `src/ui/views.js` |
+| Trang bài học, tô đậm câu, sửa note | `src/ui/hoc.js`, `edit.js`, `src/css/ui/hoc.css` |
+| Question bank, Mock exam, làm bài | `src/ui/prac.js`, `src/css/ui/prac.css`, `x.css` |
+| Lịch học | `src/ui/lich.js` |
+| Dữ liệu dùng chung của giao diện, bảng và biểu đồ | `src/ui/core.js`, `chart.js` |
+| Nối giao diện với tiến độ đã lưu | `src/ui/real.js`, `src/js/ui.js` |
+| Tên bài theo mục lục sách | `src/ui/titles.js` |
 | Trang đăng nhập | `src/js/welcome.js`, ô đăng nhập ở `login.js` |
 | Tài khoản, đồng bộ | `src/js/account.js`, `cloud.js`, `merge.js`; địa chỉ Supabase ở `config.js`; quyền ở `supabase/setup.sql` |
 | Đọc và lưu dữ liệu trên máy | `src/js/boot.js`, `src/js/db.js`, `src/js/state.js` |

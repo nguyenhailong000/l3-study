@@ -2,7 +2,6 @@
 import { shareNotes } from './account.js';
 import { kv, put } from './db.js';
 import { esc, toast } from './dom.js';
-import { go } from './router.js';
 import { BODIES, NB, VER, app, notesReady, setNote } from './state.js';
 
 /* Hai thư viện này chỉ cần khi đọc file Obsidian, nên lúc đó mới tải (bản một file đã có sẵn) */
@@ -182,7 +181,7 @@ export async function sync(files, quiet) {
       `Đã đồng bộ ${r.notes.length} note từ Obsidian.` +
         (r.missing.length ? ` Thiếu ${r.missing.length} hình: ${r.missing.slice(0, 4).join(', ')}` : ''),
     );
-  if (!app.sess && (changed || !quiet)) go(app.cur);
+  if (!app.sess && (changed || !quiet)) app.redraw?.();
   if (changed) await shareNotes();
 }
 

@@ -15,6 +15,7 @@ const keep = (s) =>
       until: Date.now() + (s.expires_in - 60) * 1000,
       id: s.user.id,
       email: s.user.email,
+      name: s.user.user_metadata?.full_name || '',
       google: !!s.user.app_metadata?.providers?.includes('google'),
     }),
   );

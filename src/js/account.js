@@ -16,10 +16,9 @@ import {
   writeRow,
 } from './cloud.js';
 import { put } from './db.js';
-import { $, esc, main, toast } from './dom.js';
+import { $, esc, toast } from './dom.js';
 import { loginForm, wireLogin } from './login.js';
 import { merge3, part, same } from './merge.js';
-import { go } from './router.js';
 import { BODIES, NOTES, PHONE, S, SETS, VER, VIG, app, notesReady, save, setNote } from './state.js';
 
 /* Ghi nhớ lần đồng bộ trước: { id, host, rev, base, content (bản dữ liệu học đang có), sig (dấu vân tay của nó) } */
@@ -79,19 +78,8 @@ async function round() {
   return true;
 }
 
-/* Vẽ lại các trang có số liệu; trang đang đọc hoặc đang nhập thì để yên */
-function redraw() {
-  if (
-    app.sess ||
-    $('#drawer').classList.contains('on') ||
-    !/^(home|progress|topics|topic|review|mocks)\b/.test(app.cur)
-  )
-    return;
-  const y = main.scrollTop;
-  go(app.cur);
-  main.firstChild.classList.remove('in');
-  main.scrollTop = y;
-}
+/* Vẽ lại màn hình sau khi nhận tiến độ hoặc bài mới (ui.js quyết định trang nào được vẽ lại) */
+const redraw = () => app.redraw?.();
 
 let running,
   last = 0,

@@ -1,0 +1,189 @@
+/* Phần của app ngoài bản thiết kế: trang đăng nhập, thông báo, tài khoản. Màu lấy theo giao diện. */
+:root {
+  --tx: var(--ink);
+  --line: #3d4754;
+  --sh: 0 1px 2px #0003;
+}
+html:not([data-t]) {
+  --ink: #edeff2;
+  --mut: #a2abb9;
+  --bg: #222938;
+  --card: #272f3d;
+  --line: #3d4754;
+  --acc: #2cc7bd;
+  background: var(--bg);
+  color: var(--ink);
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  --tx: var(--ink);
+}
+#app {
+  height: 100dvh;
+}
+#app:empty,
+#main:empty {
+  display: none;
+}
+#main {
+  height: 100dvh;
+  overflow: auto;
+}
+.wel {
+  box-sizing: border-box;
+  min-height: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 32px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.wel > * {
+  margin: 0 0 12px;
+}
+.wel > img {
+  align-self: center;
+  border-radius: 18px;
+  box-shadow: var(--sh);
+}
+.wel > h1 + p {
+  margin-bottom: 28px;
+}
+.wel button,
+.wel input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 16px; /* nhỏ hơn 16px thì iPhone tự phóng to khi gõ */
+}
+.wel form {
+  display: grid;
+  gap: 10px;
+}
+.wel details {
+  margin-top: 8px;
+}
+.wel summary {
+  padding: 12px;
+  color: var(--mut);
+  cursor: pointer;
+  list-style: none;
+}
+.wel summary::-webkit-details-marker {
+  display: none;
+}
+#lgg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  font-weight: 600;
+}
+main:has(> .wel) {
+  padding: 0 24px;
+}
+.wel button,
+.wel input {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+}
+.wel button.pri {
+  background: var(--acc);
+  color: #04211f;
+  font-weight: 600;
+}
+.wel #lgg {
+  background: #fff;
+  color: #1f1f1f;
+  text-align: center;
+}
+.mut {
+  color: var(--mut);
+}
+.sm {
+  font-size: 14px;
+}
+.acct {
+  display: grid;
+  gap: 12px;
+}
+.acct .card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.acct h2 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.acct p {
+  margin-bottom: 10px;
+}
+.acct .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.acct button,
+.acct input {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.acct button.pri {
+  background: var(--acc);
+  color: #04211f;
+  font-weight: 600;
+}
+#toast {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(env(safe-area-inset-bottom) + 90px);
+  z-index: 80;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+}
+#toast div {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  max-width: 440px;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+#toast .out {
+  opacity: 0;
+  transform: translateY(8px);
+}
+/* Trang đăng nhập dùng cùng font với giao diện */
+.wel,
+.wel button,
+.wel input,
+#toast,
+.acct {
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+}

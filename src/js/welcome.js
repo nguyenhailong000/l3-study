@@ -6,9 +6,9 @@ import { loginError, loginForm, wireLogin } from './login.js';
 
 const $ = (id) => document.getElementById(id);
 const draw = (html) => {
-  // main.js chưa chạy nên tự đọc lựa chọn sáng/tối
+  // giao diện chưa chạy nên tự đọc lựa chọn sáng/tối
   const saved = JSON.parse(localStorage.getItem('cfa3app-v1') || '{}');
-  document.body.classList.toggle('dark', !!saved.dark);
+  document.documentElement.dataset.t = saved.plan && !saved.dark ? 'light' : 'dark';
   $('main').innerHTML = `<div class="wel"><img src="icon-192.png" alt="" width="76" height="76">
     <h1>L3 Study</h1>${html}</div>`;
 };

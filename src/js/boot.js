@@ -1,4 +1,4 @@
-// Chạy đầu tiên trên điện thoại và khi sửa mã: nạp dữ liệu, rồi mới mở app (main.js).
+// Chạy đầu tiên trên điện thoại và khi sửa mã: nạp dữ liệu, rồi mới mở app (ui.js).
 // Bản một file cho máy tính không dùng file này, vì dữ liệu đã nằm sẵn trong file.
 import { NEWDATA, cloudOn, finishGoogle, login } from './cloud.js';
 import { kv, put } from './db.js';
@@ -43,7 +43,7 @@ function serviceWorker() {
   const sw = navigator.serviceWorker;
   let busy = false;
   const reload = () => {
-    if (busy || document.body.classList.contains('exm')) return; // đang làm bài thì để lần sau
+    if (busy || /\bv-(q|note)\b/.test(document.body.className)) return; // đang làm bài thì để lần sau
     busy = true;
     location.reload();
   };
@@ -78,7 +78,9 @@ async function run() {
   if (!data || (cloudOn() && !login() && !DEV)) return welcome(failed);
   if (data.BODIES && !DEV) await put(split(data)).catch(() => {}); // dữ liệu nạp từ bản cũ
   window.DATA = data;
-  await import('./main.js');
+  await (
+    await import('./ui.js')
+  ).ready;
   if (failed) toast('Chưa kết nối được Google: ' + failed.message);
   const p = await kv('incoming');
   if (p) {

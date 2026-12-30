@@ -17,7 +17,7 @@ const out = await build({
   build: {
     write: false,
     target: 'es2022',
-    lib: { entry: path.join(root, 'src/js/main.js'), formats: ['iife'], name: 'L3App' },
+    lib: { entry: path.join(root, 'src/js/ui.js'), formats: ['iife'], name: 'L3App' },
   },
 });
 const js = [out].flat()[0].output[0].code;
@@ -46,6 +46,9 @@ const html = page
       tag(read('vendor/markdown-it.min.js')) +
       tag(read('vendor/katex.min.js')) +
       tag('window.DATA=' + JSON.stringify(clean).replace(/<\//g, '<\\/')) +
+      ['titles', 'core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real']
+        .map((f) => `<script type="text/plain" id="ui-${f}">${safe(read(`src/ui/${f}.js`))}</script>\n`)
+        .join('') +
       tag(js),
   );
 const to = path.join(root, 'private/CFA-L3-Study-App.html');
