@@ -72,7 +72,7 @@ body.dark img.mx {
 .opt.sel .r {
   background: var(--acc);
   border-color: var(--acc);
-  color: #fff;
+  color: var(--onacc);
 }
 .opt.ok {
   border-color: var(--ok);
@@ -351,12 +351,9 @@ body.dark .mode {
 .efoot .pri {
   flex: 1;
   font-weight: 650;
-  background: linear-gradient(180deg, #2f76ea, #1454c4);
+  background: var(--acc);
   border: 0;
-  color: #fff;
-  box-shadow:
-    0 6px 16px #1454c440,
-    inset 0 1px 0 #ffffff66;
+  color: var(--onacc);
 }
 .chip {
   display: inline-block;

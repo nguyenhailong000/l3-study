@@ -412,7 +412,7 @@ table.st tr:hover td {
 .on > .tick {
   background: var(--acc);
   border-color: var(--acc);
-  color: #fff;
+  color: var(--onacc);
 }
 .seg {
   position: relative;

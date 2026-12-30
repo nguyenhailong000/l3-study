@@ -1,7 +1,7 @@
 // Tab Home.
 import { $, esc, page } from '../dom.js';
 import { drawHeat } from '../heatmap.js';
-import { ic, ring, tile } from '../icons.js';
+import { ic } from '../icons.js';
 import { render, start } from './exam.js';
 import { wire } from './progress.js';
 import { quick } from './test.js';
@@ -10,7 +10,6 @@ import {
   LMQ,
   daysLeft,
   isWrong,
-  leg,
   monday,
   noteTitle,
   ordered,
@@ -56,75 +55,54 @@ export function home() {
             t: 'Bạn đã học xong tất cả LM. Giờ là lúc làm mock có tính giờ.',
             b: '<a class="l" data-go="mocks"><b>Open mock exams →</b></a>',
           };
+  const hour = new Date().getHours(),
+    hello = hour < 12 ? 'buổi sáng' : hour < 18 ? 'buổi chiều' : 'buổi tối',
+    read = L.length - left.length;
+  const big = (v, sub) => `<div class="ovbig"><b>${v}</b><small>${sub}</small></div>`;
   page(
     `<div class="top">
     <div class="grow">
-      <h1>CFA® Level III</h1>
-      <div class="mut sm">${dl != null ? `Còn <b>${dl}</b> ngày tới kỳ thi` : 'Portfolio Management Pathway'}</div>
+      <h1>Chào ${hello}</h1>
+      <div class="mut sm">CFA Level III, Portfolio Management Pathway</div>
     </div>
     <button class="ib" data-go="search" aria-label="Tìm câu hỏi">${ic('search')}</button><button class="ib ava" data-go="profile" aria-label="Profile">${ic('profile')}</button>
   </div>
-<section class="heatbox" aria-label="Bản đồ tiến độ theo LM">
-  <div id="heat"></div>
-  <div class="heatkey">
-    <span>Chưa học</span>${[0, 1, 2, 3, 4, 5].map((c) => `<i class="h${c}"></i>`).join('')}<span>Đã nắm. Ô to là nhiều điểm, bấm vào để mở bài.</span>
-  </div>
-</section>
-<div class="homeg">
-    <div>
-      <div class="hero">
-        <div class="hh">
-          <span class="eyebrow">Curriculum progress</span><span class="pill">${ic('flame')} ${st} ${st === 1 ? 'day' : 'days'}</span>
-        </div>
-        <div class="hb">${ring(all.d / all.n, share(all.d, all.n))}<div class="leg">
-            <p>
-              <b>${all.d}</b> questions answered of <b>${all.n.toLocaleString('en-US')}</b>
-            </p>${leg(all.ok, all.d - all.ok, all.n - all.d, all.n)}</div>
-        </div>
-      </div>
+<div class="ovstats">
+  <div><span>Chuỗi ngày học</span><b>${ic('flame')} ${st}</b></div>
+  <div><span>Câu đã làm</span><b>${all.d}<small>/${all.n.toLocaleString('en-US')}</small></b></div>
+  <div><span>Làm đúng</span><b>${all.d ? pct(all.ok, all.d) : '0%'}</b></div>
+  ${dl != null ? `<div><span>Tới kỳ thi</span><b>${dl}<small> ngày</small></b></div>` : ''}
+</div>
 ${
   r
-    ? `<div class="card rec" id="cont" style="align-items:center">${tile(r.test ? 'play' : 'bolt', '20,84,196')}<div class="grow">
-      <div class="eyebrow">Continue</div>
-      <b>${esc(r.title)}</b>
-      <div class="sm mut">${rd}/${r.ids.length} câu đã trả lời</div>
-    </div>
-    <button class="pri" id="resume">Resume</button><button class="ib" id="drop" aria-label="Bỏ bài này">${ic('x')}</button>
-  </div>`
+    ? `<div class="card ovcont" id="cont">${ic(r.test ? 'play' : 'bolt')}<div class="grow"><b>${esc(r.title)}</b><div class="sm mut">${rd}/${r.ids.length} câu đã trả lời</div></div>
+    <button class="pri" id="resume">Làm tiếp</button><button class="ib" id="drop" aria-label="Bỏ bài này">${ic('x')}</button></div>`
     : ''
 }
-<div class="two">
-        <button class="go" id="st20">${ic('play')}<span><b>Start test</b><small>20 questions</small></span></button><button class="go g" id="in20">${ic('bolt')}<span><b>Instant test</b><small>20 questions</small></span></button>
-      </div>
-<div class="two">
-        <div class="card sq" data-go="mocks">${tile('clock', '34,136,74')}<div>
-            <b>Mock exam</b><span class="mut">4 đề Schweser, có tính giờ</span>
-          </div>
-        </div>
-        <div class="card sq" data-go="topics">${tile('topics', '47,111,214')}<div>
-            <b>By topic</b><span class="mut">6 topics, 36 LM</span>
-          </div>
-        </div>
-<div class="card sq" data-go="review">${tile('review', '214,59,59')}<div>
-            <b>Review mistakes</b><span class="mut">${all.w ? all.w + ' câu cần sửa' : 'Chưa có câu sai'}</span>
-          </div>
-        </div><div class="card sq" data-go="${S.lastNote ? 'note:' + S.lastNote : 'notes'}">${tile('notes', '124,77,204')}<div>
-          <b>My notes</b><span class="mut">${S.lastNote && NB[S.lastNote] ? 'Đọc tiếp ' + esc(NB[S.lastNote].code + ' LM' + NB[S.lastNote].lm) : '36 note từ Obsidian'}</span>
-        </div>
-      </div>
+${nx ? `<button class="pri ovnext" data-go="note:${nx.id}"><span><small>Học tiếp</small><b>${esc(noteTitle(nx.id))}</b></span>${ic('right')}</button>` : ''}
+<div class="ovtop">
+  <section class="heatbox" aria-label="Bản đồ tiến độ theo LM">
+    <div id="heat"></div>
+    <div class="heatkey">
+      <span>Chưa học</span>${[0, 1, 2, 3, 4, 5].map((c) => `<i class="h${c}"></i>`).join('')}<span>Đã nắm. Ô to là nhiều điểm, bấm vào để mở bài.</span>
     </div>
-  </div>
-<div>
-    <div class="card rec">${tile('play', '47,111,214')}<div class="grow">
-        <div class="eyebrow">Recommended today</div>
-        <div style="margin:3px 0 6px;line-height:1.45">${rec.t}</div>${rec.b}</div>
-    </div>
-<div class="card list">
-      <div class="li flat" style="cursor:default">
-        <b class="grow">This week</b><span class="n">${doneWeek.length}/${S.pace} LM</span>
-      </div>${plan.length ? plan.map(lmRow).join('') : '<div class="li flat" style="cursor:default"><span class="mut">Đủ chỉ tiêu tuần này. Đổi số LM mỗi tuần ở Profile.</span></div>'}${doneWeek.map(lmRow).join('')}</div>
-  </div>
-  </div>`,
+  </section>
+  <aside class="card list">
+    <div class="li flat ovhead"><b class="grow">Tuần này</b><span class="n">${doneWeek.length}/${S.pace} LM</span></div>
+    ${plan.length ? plan.map(lmRow).join('') : '<div class="li flat ovhead"><span class="mut">Đủ chỉ tiêu tuần này. Đổi số LM mỗi tuần ở Profile.</span></div>'}${doneWeek.map(lmRow).join('')}
+  </aside>
+</div>
+${
+  all.w
+    ? `<button class="ovdue" data-go="review">${ic('review')}<span><b>${all.w} câu đang sai cần ôn lại</b><small>Ôn sớm để không quên lại</small></span>${ic('right')}</button>`
+    : ''
+}
+<div class="ovcards">
+  <article class="card"><h3>Gợi ý hôm nay</h3><p>${rec.t}</p>${rec.b}</article>
+  <article class="card"><h3>Bài giảng</h3>${big(share(read, L.length), `${read}/${L.length} LM đã học`)}<button data-go="${S.lastNote ? 'note:' + S.lastNote : 'notes'}">${S.lastNote && NB[S.lastNote] ? 'Đọc tiếp ' + esc(NB[S.lastNote].code + ' LM' + NB[S.lastNote].lm) : 'Xem bài giảng'}</button></article>
+  <article class="card"><h3>Question bank</h3>${big(share(all.d, all.n), `${(all.n - all.d).toLocaleString('en-US')} câu chưa làm`)}<div class="ovbtns"><button id="st20">Test 20 câu</button><button id="in20">Làm nhanh 20 câu</button><button data-go="topics">Chọn môn, LM</button></div></article>
+  <article class="card"><h3>Mock exam</h3><p class="mut">4 đề Schweser, có tính giờ.</p><button data-go="mocks">Mở mock</button></article>
+</div>`,
     home.still,
   );
   home.still = 0;

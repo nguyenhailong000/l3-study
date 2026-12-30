@@ -14,6 +14,7 @@ const FILES = [
   'src/css/exam.css',
   'src/css/fonts.css',
   'src/css/heat.css',
+  'src/css/home.css',
   'src/css/motion.css',
   'src/css/nav.css',
   'src/css/notes.css',
