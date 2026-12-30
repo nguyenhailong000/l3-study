@@ -1,5 +1,4 @@
-/* Chuyển động: chỉ transform và opacity, 150 đến 250 ms.
-   theme.js đặt class "still" cho <html> khi máy tắt hiệu ứng, trừ khi người dùng tự bật ở Profile. */
+/* Chuyển động: chỉ transform và opacity, 150 đến 250 ms. Luôn bật trên mọi máy. */
 
 #zoom.on > div {
   animation: pop 0.2s var(--e);
@@ -125,11 +124,4 @@ button.go {
     opacity: 0;
     transform: translate(-50%, 14px) scale(0.97);
   }
-}
-
-.still *,
-.still *::before,
-.still *::after {
-  animation: none !important;
-  transition: none !important;
 }

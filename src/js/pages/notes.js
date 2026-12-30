@@ -7,7 +7,6 @@ import { wire } from './progress.js';
 import { go } from '../router.js';
 import { NB, NOTES, S, SUB, SUBN, save } from '../state.js';
 import { LMQ } from '../stats.js';
-import { isStill } from '../theme.js';
 
 export function notesPage(id) {
   if (!id || !NB[id]) id = S.lastNote && NB[S.lastNote] ? S.lastNote : 'AA1';
@@ -48,7 +47,7 @@ export function notesPage(id) {
         main.querySelector('.nside').classList.remove('open');
         upTo(hs[+a.dataset.h]);
         hs[+a.dataset.h].scrollIntoView({
-          behavior: isStill() ? 'auto' : 'smooth',
+          behavior: 'smooth',
         });
       }),
   );
