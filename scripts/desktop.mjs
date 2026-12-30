@@ -37,6 +37,7 @@ const tag = (s) => `<script>${safe(s)}</script>\n`;
 const html = page
   .replace(/\s*<link rel="(manifest|apple-touch-icon|icon)"[^>]*>/g, '')
   .replace(/\s*<meta name="(apple-|mobile-|robots|theme)[^>]*>/g, '')
+  .replace(/\s*<meta\s+http-equiv="Content-Security-Policy"[\s\S]*?\/>/, '') // bản một file chạy mã viết thẳng trong trang
   .replace('<title>L3 Study</title>', '<title>CFA Level III Study</title>')
   .replace(/\s*<!--[\s\S]*?-->/g, '')
   .replace(/(\s*<link rel="stylesheet"[^>]*>)+/, () => `\n<style>\n${css}</style>`)

@@ -186,6 +186,23 @@ setInterval(persist, 4000);
 addEventListener('pagehide', persist);
 document.addEventListener('visibilitychange', () => document.hidden && persist());
 
+/* Nút Back của máy lùi một bước trong app thay vì thoát app. Ngoài Tổng quan luôn có sẵn một mục lịch sử để lùi vào. */
+const root = () => (st.view === 'home' && !$('#zv').className && !$('#sd').className && !$('#dlg').className) || st.view === 'setup';
+const guard = () => { if (!root() && !history.state) history.pushState(1, ''); };
+addEventListener('popstate', () => {
+  if (root()) return history.back();
+  if ($('#zv').className) A.shut();
+  else if ($('#dlg').className) shutD();
+  else if (st.view === 'learn' && !wide() && st.lo) A.pl0();
+  else A.back();
+  guard();
+});
+document.addEventListener('click', () => guard());
+
+/* app để qua đêm vẫn giữ "hôm nay" cũ: mở lại vào ngày khác thì nạp lại */
+const openedOn = iso(new Date());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && iso(new Date()) !== openedOn && st.view !== 'q' && !st.ed) location.reload(); });
+
 window.L3start = () => {
   hydrate();
   window.applyCal(D.CAL);

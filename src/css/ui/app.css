@@ -93,3 +93,12 @@ body {
 #toast {
   font-family: 'IBM Plex Sans', system-ui, sans-serif;
 }
+
+/* cảm ứng: vùng bấm tối thiểu 44px */
+@media (pointer: coarse) {
+  .b .mn button,
+  .b .fh1,
+  .b .qc header button {
+    min-height: 44px;
+  }
+}
