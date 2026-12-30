@@ -46,9 +46,10 @@ export function notesPage(id) {
       (a.onclick = () => {
         main.querySelector('.nside').classList.remove('open');
         upTo(hs[+a.dataset.h]);
-        hs[+a.dataset.h].scrollIntoView({
-          behavior: 'smooth',
-        });
+        // Nhảy thẳng rồi cho hiện dần: cuộn dài từ từ thì dễ dừng lệch mục khi note còn đang dàn trang
+        $$('.in', main).forEach((x) => x.classList.remove('in')); // chuyển động mở trang làm lệch chỗ đo
+        hs[+a.dataset.h].scrollIntoView();
+        $('#nb').animate([{ opacity: 0 }, {}], { duration: 220, easing: 'ease-out' });
       }),
   );
   if ($('#pr')) $('#pr').onclick = () => start(rel, 'Luyện theo note: ' + n.title, { fresh: true });

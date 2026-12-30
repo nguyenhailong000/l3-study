@@ -1,5 +1,5 @@
 // Tab Profile: ngày thi, hiển thị, đồng bộ Obsidian, backup.
-import { accountCard, content, wipe, wireAccount } from '../account.js';
+import { accountCard, content, isGuest, wipe, wireAccount } from '../account.js';
 import { merge } from '../backup.js';
 import { login } from '../cloud.js';
 import { kv } from '../db.js';
@@ -48,7 +48,7 @@ export async function dataPage() {
       <span class="grow">Cỡ chữ</span><button data-go="smaller">A−</button><button data-go="bigger">A+</button>
     </div>
   </div>
-<div class="card">
+<div class="card" ${isGuest() ? 'hidden' : ''}>
     <h2 style="margin-top:0">Phone app</h2>${
       PHONE
         ? `<p class="sm">Dữ liệu đang nằm trong máy này, học được khi không có mạng. Khi có file dữ liệu mới từ máy tính, nạp ở đây; tiến độ hai bên được gộp lại.</p>
@@ -58,7 +58,7 @@ export async function dataPage() {
     }</div>
   </div>
   <div>
-<div class="card" ${PHONE && !window.showDirectoryPicker && !matchMedia('(pointer: fine)').matches ? 'hidden' : ''}><h2 style="margin-top:0">Obsidian notes</h2>
+<div class="card" ${isGuest() || (PHONE && !window.showDirectoryPicker && !matchMedia('(pointer: fine)').matches) ? 'hidden' : ''}><h2 style="margin-top:0">Obsidian notes</h2>
     <p>Chọn thư mục <b>CFA L3</b> trong vault. ${
       window.showDirectoryPicker
         ? 'Khi trình duyệt hỏi quyền, hãy cho phép <b>mỗi lần truy cập</b>: từ đó app tự đọc note mới mỗi khi bạn mở app hoặc quay lại app.'

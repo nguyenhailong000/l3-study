@@ -20,6 +20,9 @@
   animation: up 0.24s var(--e) backwards;
   animation-delay: calc(60ms + min(var(--n, 0), 8) * 32ms);
 }
+.wel > * {
+  animation: up 0.24s var(--e) backwards;
+}
 .in .bar i {
   animation: gx 0.25s var(--e) 0.16s backwards;
 }

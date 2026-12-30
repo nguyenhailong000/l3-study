@@ -514,13 +514,63 @@ table.st tr:hover td {
   contain-intrinsic-size: auto 120px;
 }
 
-/* màn hình khi máy chưa có dữ liệu */
-.first {
-  max-width: 560px;
+/* màn hình đăng nhập */
+.wel {
+  box-sizing: border-box;
+  min-height: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 32px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
 }
-.first > * {
-  margin: 0 0 14px;
+.wel > * {
+  margin: 0 0 12px;
 }
-.first .card h2 {
-  margin-top: 0;
+.wel > img {
+  align-self: center;
+  border-radius: 18px;
+  box-shadow: var(--sh);
+}
+.wel > h1 + p {
+  margin-bottom: 28px;
+}
+.wel button,
+.wel input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 16px; /* nhỏ hơn 16px thì iPhone tự phóng to khi gõ */
+}
+.wel form {
+  display: grid;
+  gap: 10px;
+}
+.wel details {
+  margin-top: 8px;
+}
+.wel summary {
+  padding: 12px;
+  color: var(--mut);
+  cursor: pointer;
+  list-style: none;
+}
+.wel summary::-webkit-details-marker {
+  display: none;
+}
+#lgg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  font-weight: 600;
+}
+main:has(> .wel) {
+  padding: 0 24px;
 }

@@ -1,18 +1,10 @@
 // Chạy đầu tiên trên điện thoại và khi sửa mã: nạp dữ liệu, rồi mới mở app (main.js).
 // Bản một file cho máy tính không dùng file này, vì dữ liệu đã nằm sẵn trong file.
-import {
-  MEMO,
-  NEWDATA,
-  NOTINVITED,
-  cloudOn,
-  downloadContent,
-  finishGoogle,
-  login,
-  readStudy,
-} from './cloud.js';
+import { NEWDATA, cloudOn, finishGoogle, login } from './cloud.js';
 import { kv, put } from './db.js';
 import { toast } from './dom.js';
-import { loginError, loginForm, switchUser, wireLogin } from './login.js';
+import { switchUser } from './login.js';
+import { welcome } from './welcome.js';
 
 window.PHONE = true;
 const DEV = !!import.meta.hot; // chỉ đúng khi chạy "npm run dev"
@@ -65,54 +57,6 @@ function serviceWorker() {
     .catch(() => {});
 }
 
-/* ---------- lấy dữ liệu học từ tài khoản ---------- */
-async function fromAccount() {
-  document.getElementById('lmsg').textContent = 'Đang tải dữ liệu học…';
-  const study = await readStudy();
-  if (!study) throw new Error(NOTINVITED);
-  if (!study.at)
-    throw new Error(
-      'chưa có dữ liệu học trên server. Hãy đăng nhập trên máy đã có dữ liệu trước, máy đó sẽ tự gửi lên',
-    );
-  await put(split(await downloadContent(study)));
-  localStorage.setItem(MEMO, JSON.stringify({ id: login().id, content: study.at }));
-  if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
-  location.reload();
-}
-
-/* ---------- màn hình khi chưa có dữ liệu ---------- */
-function firstRun() {
-  const inst = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
-  const ios =
-    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const how = ios
-    ? 'Trong Safari, bấm nút Chia sẻ, chọn <b>Thêm vào MH chính</b>, rồi đăng nhập trong app vừa tạo: Safari và app giữ đăng nhập riêng.'
-    : 'Trong Chrome, mở menu ⋮, chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.';
-  const file = `<p>Trên máy tính: mở app, vào tab <b>Profile</b>, bấm <b>Tạo file cho điện thoại</b>. Chuyển file <b>l3-study-data.json</b> sang máy này, rồi chọn ở đây.</p>
-      <input type="file" id="first" accept=".json,application/json">
-      <p id="msg" class="sm mut"></p>`;
-  const install =
-    inst || DEV ? '' : `<div class="card"><h2>Đưa app ra màn hình chính</h2><p>${how}</p></div>`;
-  document.getElementById('main').innerHTML = `<div class="wrap first">
-    <div class="hero"><h1>L3 Study</h1><div class="mut">CFA Level III: câu hỏi, mock và note</div></div>
-    ${
-      DEV
-        ? '<div class="card"><h2>Đang chạy trên máy để sửa mã</h2><p>Chép file <b>l3-study-data.json</b> vào thư mục <b>private</b> rồi tải lại trang.</p></div>'
-        : ''
-    }
-    ${
-      cloudOn()
-        ? `<div class="card"><h2>Đăng nhập</h2>${loginForm}</div>
-    ${install}
-    <details class="sm"><summary>Nạp dữ liệu từ file</summary>${file}</details>`
-        : `${install}<div class="card"><h2>Nạp dữ liệu</h2>${file}</div>`
-    }
-  </div>`;
-  document.getElementById('first').onchange = (e) => window.loadData(e.target.files[0]);
-  if (cloudOn()) wireLogin(fromAccount);
-}
-
 /* ---------- khởi động ---------- */
 async function run() {
   serviceWorker();
@@ -130,12 +74,8 @@ async function run() {
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
   if (!data) data = await kv('data').catch(() => null);
-  if (!data) {
-    firstRun();
-    if (failed) loginError(failed);
-    else if (cloudOn() && login()) await fromAccount().catch(loginError); // đã đăng nhập thì khỏi bấm gì nữa
-    return;
-  }
+  // Như một app thật: chưa đăng nhập thì chỉ thấy trang đăng nhập. Khi sửa mã thì mở thẳng.
+  if (!data || (cloudOn() && !login() && !DEV)) return welcome(failed);
   if (data.BODIES && !DEV) await put(split(data)).catch(() => {}); // dữ liệu nạp từ bản cũ
   window.DATA = data;
   await import('./main.js');

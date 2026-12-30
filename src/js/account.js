@@ -244,6 +244,9 @@ export function accountCard() {
         : `<p class="sm">Đăng nhập cùng một tài khoản trên web và iPhone để tiến độ tự đồng bộ. Không đăng nhập thì app vẫn chạy, tiến độ chỉ nằm trên máy này.</p>${loginForm}`
     }</div>`;
 }
+/* Người được mời: không thấy các ô nạp dữ liệu và Obsidian, vì họ dùng bài học của chủ app */
+export const isGuest = () => !!login() && !!memo().host && memo().host !== login().id;
+
 /* Chủ app mời người học cùng: họ đọc được câu hỏi và note, tiến độ của mỗi người vẫn riêng */
 const inviteBox = () =>
   memo().host === login().id
@@ -294,8 +297,10 @@ export function wireAccount(redrawPage) {
     });
   if (!$('#syn')) return;
   $('#syn').onclick = syncNow;
-  $('#lgo').onclick = () => {
+  $('#lgo').onclick = async () => {
+    $('#lgo').disabled = true;
+    await Promise.race([syncNow(), new Promise((ok) => setTimeout(ok, 3000))]); // gửi nốt câu vừa làm
     signOut();
-    redrawPage();
+    location.reload(); // về trang đăng nhập
   };
 }

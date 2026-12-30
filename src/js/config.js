@@ -4,5 +4,5 @@
 export const CLOUD = {
   url: 'https://matylurvupzronpsffoa.supabase.co',
   key: 'sb_publishable_jX4XGxIp0UxzB3HyKsO_SA_LyJibOLm',
-  google: false, // bật khi đã khai báo Google trong Supabase (Authentication, Providers)
+  google: true, // đặt false thì ẩn nút Google, chỉ còn đăng nhập bằng mật khẩu
 };

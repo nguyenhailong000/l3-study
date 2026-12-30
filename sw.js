@@ -52,6 +52,7 @@ const FILES = [
   'src/js/stats.js',
   'src/js/sync.js',
   'src/js/theme.js',
+  'src/js/welcome.js',
   'vendor/katex.min.js',
   'vendor/markdown-it.min.js',
 ];
