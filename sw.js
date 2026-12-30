@@ -30,6 +30,7 @@ const FILES = [
   'src/js/account.js',
   'src/js/backup.js',
   'src/js/boot.js',
+  'src/js/calendar.js',
   'src/js/cloud.js',
   'src/js/config.js',
   'src/js/db.js',

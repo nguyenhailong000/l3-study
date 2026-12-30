@@ -2,6 +2,7 @@
 // Các file src/ui là script thường, dùng chung biến với nhau; real.js nối chúng với tiến độ đã lưu.
 import { logout, startSync, syncNow, syncState } from './account.js';
 import { merge } from './backup.js';
+import { startCalendar } from './calendar.js';
 import { cloudOn, login, readCalendar, startGoogle } from './cloud.js';
 import { kv, put } from './db.js';
 import { esc, toast } from './dom.js';
@@ -100,6 +101,7 @@ window.L3B = {
   syncNow,
   logout,
   google: () => startGoogle(login().email).catch((e) => toast(e.message)),
+  connectCalendar: () => startGoogle(login().email, true).catch((e) => toast(e.message)),
   data: { SETS, VIG, NOTES, BODIES },
 };
 window.mergeIn = (p) => {
@@ -128,7 +130,7 @@ async function start() {
   }
   window.L3start();
   startSync();
-  refreshCalendar();
+  refreshCalendar().finally(() => cloudOn() && startCalendar());
   autoVault().catch(() => {});
   addEventListener('focus', () => autoVault().catch(() => {}));
 }

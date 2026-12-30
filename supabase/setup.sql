@@ -125,3 +125,16 @@ grant select on public.calendar to authenticated;
 drop policy if exists "calendar: own row" on public.calendar;
 create policy "calendar: own row" on public.calendar
   for select to authenticated using ((select auth.uid()) = user_id);
+
+-- Kết nối Google Calendar của từng người. Chứa mã làm mới của Google nên app không được đọc hay ghi:
+-- bật RLS, không có quy tắc nào, chỉ hàm máy chủ gcal (service role) dùng được.
+create table if not exists public.google_link (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  refresh_token text not null,
+  study_cal text,
+  updated_at timestamptz not null default now()
+);
+alter table public.google_link enable row level security;
+revoke all on public.google_link from anon, authenticated;
+grant select, insert, update, delete on public.google_link to service_role;
+grant select, insert, update on public.calendar to service_role;

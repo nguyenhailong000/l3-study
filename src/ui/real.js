@@ -71,6 +71,33 @@ window.applyCal = (c) => {
   setEv(c.raw.flatMap((e) => fromG(e, e.cal)), +new Date(c.at));
 };
 
+/* Kết quả mỗi lần hỏi Google (calendar.js gọi). data là null khi lịch không đổi */
+window.L3calendar = (linked, data, err) => {
+  const was = `${P.linked}|${P.err || ''}`;
+  P.linked = linked;
+  P.err = err || null;
+  if (data) window.applyCal(data);
+  if (linked) P.sync = Date.now();
+  const line = $('.syn1');
+  if (line) line.outerHTML = syncB();
+  else if (!data && was !== `${P.linked}|${P.err || ''}` && st.view === 'cal') draw(0);
+};
+/* Các buổi tự học 8 tuần tới, để ghi vào lịch "CFA Study". Chỉ gửi sau khi đã cài đặt lịch học */
+window.L3sessions = () => {
+  if (!live || !PG.plan) return null;
+  const out = PL().out, sessions = [];
+  let until = P.today;
+  for (let i = 0; i < 56; i++) {
+    const d = addD(P.today, i), o = out[d];
+    until = d;
+    if (!o || o.s == null || !o.items.length) continue;
+    const names = o.items.map((t) => tname(t));
+    sessions.push({ d, s: o.s, m: o.m, title: `Tự học CFA: ${names[0][0]}${names.length > 1 ? `, +${names.length - 1}` : ''}`, desc: names.map(([a, b]) => (b ? `${a}. ${b}` : a)).join('\n') });
+  }
+  return { sessions, until };
+};
+A.gcal = () => RB.connectCalendar();
+
 /* ---------- từ tiến độ đã lưu sang giao diện ---------- */
 function hydrate() {
   RD.clear();

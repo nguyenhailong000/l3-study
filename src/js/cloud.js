@@ -54,7 +54,13 @@ const b64 = (buf) =>
   );
 /* Google chỉ quay về được trang https hoặc localhost */
 export const googleOn = () => !!CLOUD.google && isSecureContext && location.protocol.startsWith('http');
-export async function startGoogle(email) {
+const GCAL = 'cfa3app-gcal'; // đang xin quyền lịch
+const SCOPES =
+  'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.app.created';
+/* calendar: xin thêm quyền lịch và mã làm mới, để máy chủ đồng bộ được khi app đang đóng phiên */
+export async function startGoogle(email, calendar) {
+  if (calendar) localStorage.setItem(GCAL, '1');
+  else localStorage.removeItem(GCAL);
   const secret = b64(crypto.getRandomValues(new Uint8Array(48)));
   localStorage.setItem(SECRET, secret);
   const q = new URLSearchParams({
@@ -63,6 +69,7 @@ export async function startGoogle(email) {
     code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))),
     code_challenge_method: 's256',
     ...(email ? { login_hint: email } : { prompt: 'select_account' }),
+    ...(calendar && { scopes: SCOPES, access_type: 'offline', prompt: 'consent' }),
   });
   location.assign(`${CLOUD.url}/auth/v1/authorize?${q}`);
 }
@@ -84,8 +91,16 @@ export async function finishGoogle() {
   if (login() && login().id !== s.user.id)
     throw new Error(`${s.user.email} không phải Gmail của tài khoản đang dùng (${login().email})`);
   keep(s);
+  const wanted = localStorage.getItem(GCAL);
+  localStorage.removeItem(GCAL);
+  if (wanted) {
+    if (!s.provider_refresh_token) throw new Error('Google chưa trả quyền lịch, hãy bấm nối lại');
+    await gcal({ connect: s.provider_refresh_token });
+  }
   return true;
 }
+/* Hàm máy chủ đồng bộ Google Calendar */
+export const gcal = async (body) => (await authed('/functions/v1/gcal', json('POST', body))).json();
 
 /* Thẻ đăng nhập sống một giờ, hết hạn thì tự đổi thẻ mới, nên chỉ phải đăng nhập một lần.
    Mỗi mã đổi thẻ chỉ dùng được một lần: các tab xếp hàng, tab sau dùng luôn thẻ tab trước vừa đổi. */
