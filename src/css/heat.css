@@ -1,0 +1,111 @@
+/* Bản đồ nhiệt ở Home */
+:root {
+  --h0: #dde3eb;
+  --h1: #f3b4b6;
+  --h2: #f6cc9f;
+  --h3: #ecdf92;
+  --h4: #aedbb9;
+  --h5: #6fc593;
+  --hi: #141a22;
+}
+body.dark {
+  --h0: #303a4a;
+  --h1: #7d2b35;
+  --h2: #8a4a22;
+  --h3: #75671d;
+  --h4: #2f6b45;
+  --h5: #168253;
+  --hi: #fff;
+}
+.heatbox {
+  margin: 0 0 18px;
+}
+#heat {
+  position: relative;
+}
+.hsub {
+  position: absolute;
+}
+.hsub > span {
+  position: absolute;
+  left: 4px;
+  right: 0;
+  top: 1px;
+  font-size: 12.5px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.hsub > span b {
+  color: var(--tx);
+}
+.hsub button {
+  position: absolute;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 6px 7px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--hi);
+  line-height: 1.2;
+  text-align: left;
+  font-size: 13px;
+  box-shadow: none;
+}
+.hsub button i {
+  font-style: normal;
+  font-weight: 400;
+}
+.hsub button small {
+  margin-top: auto;
+  font-size: 12px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.h0 {
+  background: var(--h0);
+}
+.h1 {
+  background: var(--h1);
+}
+.h2 {
+  background: var(--h2);
+}
+.h3 {
+  background: var(--h3);
+}
+.h4 {
+  background: var(--h4);
+}
+.h5 {
+  background: var(--h5);
+}
+.hsub button:hover {
+  outline: 2px solid var(--tx);
+  outline-offset: -2px;
+  z-index: 1;
+}
+.heatkey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 4px;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.heatkey i {
+  width: 16px;
+  height: 10px;
+  border-radius: 2px;
+}
+.heatkey span {
+  margin: 0 4px;
+}

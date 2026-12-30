@@ -1,5 +1,6 @@
 // Tab Home.
 import { $, esc, page } from '../dom.js';
+import { drawHeat } from '../heatmap.js';
 import { ic, ring, tile } from '../icons.js';
 import { render, start } from './exam.js';
 import { wire } from './progress.js';
@@ -63,6 +64,12 @@ export function home() {
     </div>
     <button class="ib" data-go="search" aria-label="Tìm câu hỏi">${ic('search')}</button><button class="ib ava" data-go="profile" aria-label="Profile">${ic('profile')}</button>
   </div>
+<section class="heatbox" aria-label="Bản đồ tiến độ theo LM">
+  <div id="heat"></div>
+  <div class="heatkey">
+    <span>Chưa học</span>${[0, 1, 2, 3, 4, 5].map((c) => `<i class="h${c}"></i>`).join('')}<span>Đã nắm. Ô to là nhiều điểm, bấm vào để mở bài.</span>
+  </div>
+</section>
 <div class="homeg">
     <div>
       <div class="hero">
@@ -121,6 +128,7 @@ ${
     home.still,
   );
   home.still = 0;
+  drawHeat();
   $('#st20').onclick = () => quick(true);
   $('#in20').onclick = () => quick(false);
   const g = $('[data-gow]');
