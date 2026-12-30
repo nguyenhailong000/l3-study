@@ -6,11 +6,10 @@ import { startCalendar } from './calendar.js';
 import { cloudOn, login, readCalendar, startGoogle } from './cloud.js';
 import { kv, put } from './db.js';
 import { esc, toast } from './dom.js';
-import { BODIES, KEY, NOTES, S, SETS, VER, VIG, app, notesReady, save } from './state.js';
+import { BODIES, KEY, NOTES, S, SETS, VIG, app, notesReady, save } from './state.js';
 import { isWrong, mday, res, streak } from './stats.js';
-import { applyNotes, autoVault } from './sync.js';
 
-const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real'];
+const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real', 'motion'];
 const script = (name, src = `src/ui/${name}.js`) =>
   new Promise((ok, no) => {
     const el = document.createElement('script');
@@ -112,10 +111,6 @@ window.mergeIn = (p) => {
 
 async function start() {
   await notesReady;
-  try {
-    const [n, inf] = [await kv('notes'), await kv('info')];
-    if (n && inf && inf.ver === VER) applyNotes(n);
-  } catch (e) {}
   /* Gọi nhau bằng tên: từ cuối của họ tên trên tài khoản Google. core.js cần CFG và D nên nạp sau */
   window.CFG = { v: 'b', n: (login()?.name || '').trim().split(/\s+/).pop() };
   if (!window.katex) await script('katex', 'vendor/katex.min.js');
@@ -131,8 +126,6 @@ async function start() {
   window.L3start();
   startSync();
   refreshCalendar().finally(() => cloudOn() && startCalendar());
-  autoVault().catch(() => {});
-  addEventListener('focus', () => autoVault().catch(() => {}));
 }
 async function refreshCalendar() {
   if (!cloudOn() || !login()) return;

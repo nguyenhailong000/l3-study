@@ -1,5 +1,5 @@
 // Ô đăng nhập, dùng ở trang đăng nhập (welcome.js) và ở Profile.
-import { MEMO, NEWDATA, googleOn, login, signIn, startGoogle } from './cloud.js';
+import { MEMO, googleOn, login, signIn, startGoogle } from './cloud.js';
 import { kv, put } from './db.js';
 import { $ } from './dom.js';
 
@@ -65,11 +65,10 @@ export async function switchUser() {
     bodies: null,
     notes: null,
     info: null,
-    dir: null,
   });
   if (kept) localStorage.setItem(PROGRESS, kept);
   else localStorage.removeItem(PROGRESS);
   localStorage.removeItem(MEMO);
-  localStorage.removeItem(NEWDATA);
+  localStorage.removeItem('l3-note-edits-mau'); // bản sửa note của ui/edit.js, kẻo lẫn sang người sau
   return true;
 }

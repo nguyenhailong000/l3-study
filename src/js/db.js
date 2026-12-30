@@ -1,4 +1,4 @@
-// Bộ nhớ IndexedDB trên máy: dữ liệu học, note đã đồng bộ, thư mục vault.
+// Bộ nhớ IndexedDB trên máy: dữ liệu học, note đã đồng bộ.
 let db;
 const open = () =>
   (db ??= new Promise((ok, no) => {
