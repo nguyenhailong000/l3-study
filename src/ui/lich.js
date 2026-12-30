@@ -101,7 +101,7 @@ const SN = [
 const isEx = (e) =>
   /\bcfa\b/i.test(e.t) &&
   /\bexam\b|(^|\s)thi(\s|$)/i.test(e.t) &&
-  !/mock|thử|đăng ký|registration|deadline|lệ phí/i.test(e.t);
+  !/mock|thử|(?<!đã )đăng ký|registration(?! confirm)|deadline|lệ phí/i.test(e.t);
 const isCls = (e) => /\bcfa\b/i.test(e.t) && !isEx(e) && /lớp|class|buổi|học|lecture|level|\bLM\b/i.test(e.t);
 const taught = (e) => {
   if (P.tt[e.id]) return P.tt[e.id];

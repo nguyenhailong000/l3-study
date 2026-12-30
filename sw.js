@@ -39,7 +39,6 @@ const FILES = [
   'src/js/merge.js',
   'src/js/state.js',
   'src/js/stats.js',
-  'src/js/sync.js',
   'src/js/ui.js',
   'src/js/welcome.js',
   'src/ui/chart.js',
