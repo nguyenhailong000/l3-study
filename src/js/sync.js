@@ -3,7 +3,7 @@ import { shareNotes } from './account.js';
 import { kv, put } from './db.js';
 import { esc, toast } from './dom.js';
 import { go } from './router.js';
-import { BODIES, NB, NOTES, VER, app, notesReady } from './state.js';
+import { BODIES, NB, VER, app, notesReady, setNote } from './state.js';
 
 /* Hai thư viện này chỉ cần khi đọc file Obsidian, nên lúc đó mới tải (bản một file đã có sẵn) */
 const script = (u) =>
@@ -136,13 +136,27 @@ async function importVault(files) {
   return { notes: out, missing: [...missing] };
 }
 
-export function applyNotes(list) {
-  for (const n of list) {
-    BODIES[n.id] = n.html;
-    const i = NOTES.findIndex((x) => x.id === n.id);
-    const m = { id: n.id, code: n.code, lm: n.lm, title: n.title };
-    i < 0 ? NOTES.push(m) : (NOTES[i] = m);
-    NB[n.id] = m;
+export const applyNotes = (list) => list.forEach((n) => setNote(n, n.html));
+
+/* tên, giờ sửa và cỡ của mọi file: giống lần trước thì khỏi đọc lại */
+const stamp = (files) =>
+  files
+    .map((f) => `${f.path}:${f.file.lastModified}:${f.file.size}`)
+    .sort()
+    .join('|');
+/* Tự đọc lại thư mục Obsidian khi mở app hoặc quay lại app, nếu Chrome đã được cho phép */
+let reading = false;
+export async function autoVault() {
+  if (reading || app.sess) return;
+  reading = true;
+  try {
+    const h = await kv('dir');
+    if (!h || !h.queryPermission || (await h.queryPermission({ mode: 'read' })) !== 'granted') return;
+    const files = await walk(h, '', []);
+    const info = await kv('info');
+    if (!info || info.ver !== VER || info.stamp !== stamp(files)) await sync(files, true);
+  } finally {
+    reading = false;
   }
 }
 
@@ -157,7 +171,7 @@ export async function sync(files, quiet) {
   // Tự đồng bộ lúc mở app: chỉ vẽ lại trang khi note thật sự đổi, để không nhảy về đầu trang đang đọc
   const changed = r.notes.some((n) => BODIES[n.id] !== n.html || !NB[n.id] || NB[n.id].title !== n.title);
   applyNotes(r.notes);
-  const info = { at: Date.now(), n: r.notes.length, missing: r.missing.length };
+  const info = { at: Date.now(), n: r.notes.length, missing: r.missing.length, stamp: stamp(files) };
   try {
     await put({ notes: r.notes, info: { ...info, ver: VER } });
   } catch (e) {
@@ -169,7 +183,7 @@ export async function sync(files, quiet) {
         (r.missing.length ? ` Thiếu ${r.missing.length} hình: ${r.missing.slice(0, 4).join(', ')}` : ''),
     );
   if (!app.sess && (changed || !quiet)) go(app.cur);
-  if (changed) await shareNotes().catch(() => {});
+  if (changed) await shareNotes();
 }
 
 export async function walk(dir, path, out) {

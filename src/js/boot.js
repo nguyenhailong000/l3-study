@@ -1,6 +1,6 @@
 // Chạy đầu tiên trên điện thoại và khi sửa mã: nạp dữ liệu, rồi mới mở app (main.js).
 // Bản một file cho máy tính không dùng file này, vì dữ liệu đã nằm sẵn trong file.
-import { MEMO, cloudOn, downloadContent, login, readRow } from './cloud.js';
+import { MEMO, NEWDATA, cloudOn, downloadContent, login, readRow } from './cloud.js';
 import { kv, put } from './db.js';
 import { loginForm, wireLogin } from './login.js';
 
@@ -22,6 +22,7 @@ window.loadData = async (f) => {
     if (o.kind !== 'l3study' || !o.SETS) throw 0;
     const { progress, ...data } = o;
     await put({ ...split(data), ...(progress && { incoming: progress }) });
+    localStorage.setItem(NEWDATA, '1');
     if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
     location.reload();
   } catch (e) {
@@ -60,7 +61,7 @@ async function fromAccount() {
   const at = (await readRow('content_at'))?.content_at;
   if (!at)
     throw new Error(
-      'tài khoản chưa có dữ liệu học. Trên máy đã có dữ liệu, vào Profile bấm "Tải dữ liệu học lên"',
+      'tài khoản chưa có dữ liệu học. Hãy đăng nhập trên máy đã có dữ liệu trước, máy đó sẽ tự gửi lên',
     );
   await put(split(await downloadContent(at)));
   localStorage.setItem(MEMO, JSON.stringify({ id: login().id, content: at }));

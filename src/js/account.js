@@ -1,14 +1,24 @@
 // Đồng bộ tiến độ và dữ liệu học giữa các máy cùng đăng nhập, và thẻ "Tài khoản" ở Profile.
 import { apply } from './backup.js';
-import { MEMO, cloudOn, downloadContent, login, readRow, signOut, uploadContent, writeRow } from './cloud.js';
+import {
+  MEMO,
+  NEWDATA,
+  cloudOn,
+  downloadContent,
+  login,
+  readRow,
+  signOut,
+  uploadContent,
+  writeRow,
+} from './cloud.js';
 import { put } from './db.js';
 import { $, esc, main, toast } from './dom.js';
 import { loginForm, wireLogin } from './login.js';
 import { merge3, part, same } from './merge.js';
 import { go } from './router.js';
-import { BODIES, NOTES, PHONE, S, SETS, VER, VIG, app, notesReady, save } from './state.js';
+import { BODIES, NOTES, PHONE, S, SETS, VER, VIG, app, notesReady, save, setNote } from './state.js';
 
-/* Ghi nhớ lần đồng bộ trước: { id, rev, base, at (lúc xong), content (bản dữ liệu học đang có) } */
+/* Ghi nhớ lần đồng bộ trước: { id, rev, base, content (bản dữ liệu học đang có), sig (dấu vân tay của nó) } */
 const memo = () => {
   const m = JSON.parse(localStorage.getItem(MEMO) || '{}');
   return m.id === login()?.id ? m : { content: m.id ? 0 : m.content };
@@ -54,7 +64,7 @@ async function round() {
   }
   // Trong lúc chờ mạng có thể đã trả lời thêm câu: gộp lần nữa rồi mới ghi vào máy
   const changed = apply(merge3(send, part(S), next));
-  remember({ rev: now, base: next, at: Date.now() });
+  remember({ rev: now, base: next });
   if (changed) {
     quiet = true;
     save();
@@ -80,18 +90,26 @@ function redraw() {
 }
 
 let running,
+  last = 0,
+  failed = false,
+  reloadLater = false,
   state = '',
   quiet = false;
 export const syncNow = () =>
   (running ??= (async () => {
     if (!cloudOn() || !login()) return;
-    show('Đang đồng bộ…');
     try {
+      failed = false;
       let row = null;
       for (let k = 0; k < 4 && !row; k++) row = await round();
-      if (row) await getContent(row.content_at || 0);
+      if (!row) throw new Error('máy khác đang ghi, sẽ tự thử lại');
+      await notesReady;
+      await receive(row.content_at || 0);
+      await send(row.content_at || 0);
+      last = Date.now();
       show('');
     } catch (e) {
+      failed = true;
       show(
         !login()
           ? 'Phiên đăng nhập đã hết, hãy đăng nhập lại.'
@@ -103,28 +121,59 @@ export const syncNow = () =>
     }
   })().finally(() => (running = null)));
 
-/* Có dữ liệu học mới trên tài khoản thì tải về. Bản một file cho máy tính có dữ liệu sẵn nên bỏ qua. */
-async function getContent(at) {
-  if (!PHONE || !at || at <= (memo().content || 0)) return;
-  show('Đang tải dữ liệu học mới…');
-  const { BODIES: bodies, ...data } = await downloadContent(at);
-  if (data.kind !== 'l3study' || !data.SETS || !bodies) throw new Error('dữ liệu học trên tài khoản bị lỗi');
-  await put({ data, bodies, notes: null, info: null });
-  remember({ content: at });
-  if (!app.sess) location.reload();
+/* ---------- câu hỏi và note ---------- */
+/* Bản chạy trên máy để sửa mã và bản một file lấy dữ liệu từ file của chính nó, nên chỉ gửi, không nhận */
+const OWN = !!import.meta.hot || !PHONE;
+const byId = (o) => Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1));
+async function fingerprint() {
+  const c = content();
+  const t = JSON.stringify([
+    c.VER,
+    c.SETS,
+    byId(c.VIG),
+    byId(c.BODIES),
+    c.NOTES.map((n) => n.id + n.title).sort(),
+  ]);
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return Array.from(new Uint8Array(h), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function sendContent() {
-  await notesReady;
-  await syncNow();
-  if (!memo().rev) throw new Error(state || 'chưa đồng bộ được tiến độ');
-  remember({ content: await uploadContent(content()) });
+/* Trên tài khoản có bản mới hơn: tải về và dùng ngay, không cắt ngang lúc đang đọc hay đang làm bài */
+async function receive(at) {
+  if (at <= (memo().content || 0)) return;
+  if (OWN) return remember({ content: at, sig: memo().sig || (await fingerprint()) });
+  show('Đang tải câu hỏi và note mới…');
+  const { BODIES: bodies, ...data } = await downloadContent(at);
+  if (data.kind !== 'l3study' || !data.SETS || !bodies) throw new Error('dữ liệu học trên tài khoản bị lỗi');
+  const now = content();
+  const newQuestions =
+    JSON.stringify([now.VER, now.SETS, now.VIG]) !== JSON.stringify([data.VER, data.SETS, data.VIG]);
+  await put({ data, bodies, notes: null, info: null });
+  for (const n of data.NOTES) setNote(n, bodies[n.id]);
+  remember({ content: at, sig: undefined });
+  localStorage.removeItem(NEWDATA);
+  if (newQuestions) reloadLater = true; // bộ câu hỏi chỉ đổi khi app được mở lại
+  redraw();
 }
-/* Sau khi đọc lại note từ Obsidian: máy khác cũng nhận được, nếu trước đó đã tải dữ liệu lên */
-export async function shareNotes() {
-  if (!cloudOn() || !login() || !memo().content) return;
-  await sendContent();
-  toast('Đã gửi note mới lên tài khoản. iPhone sẽ nhận ở lần mở tới.');
+
+/* Máy này có bản mới, hoặc tài khoản chưa có gì: tự gửi lên. Không đổi gì thì không gửi. */
+let looked = false;
+async function send(at) {
+  const fresh = !!localStorage.getItem(NEWDATA);
+  if (app.sess || (at && !fresh && (looked || !OWN))) return;
+  const sig = await fingerprint();
+  const m = memo();
+  if (!at || (sig !== m.sig && (fresh || m.sig))) {
+    show('Đang gửi câu hỏi và note lên tài khoản…');
+    remember({ content: await uploadContent(content()), sig });
+  } else remember({ sig });
+  localStorage.removeItem(NEWDATA);
+  looked = true;
+}
+/* Vừa đọc note mới từ Obsidian */
+export function shareNotes() {
+  localStorage.setItem(NEWDATA, '1');
+  return syncNow();
 }
 
 /* ---------- khi nào đồng bộ ---------- */
@@ -142,7 +191,11 @@ const flush = () => {
 export function startSync() {
   if (!cloudOn()) return;
   app.saved = later;
-  document.addEventListener('visibilitychange', () => (document.hidden ? timer && flush() : syncNow()));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return syncNow();
+    if (timer) flush();
+    else if (reloadLater && !app.sess) location.reload();
+  });
   addEventListener('online', syncNow);
   setInterval(() => !document.hidden && syncNow(), 15000);
   syncNow();
@@ -161,14 +214,13 @@ export async function wipe() {
 }
 
 /* ---------- thẻ Tài khoản ở Profile ---------- */
-const status = () => {
-  const m = memo();
-  return state || (m.at ? 'Đồng bộ xong lúc ' + new Date(m.at).toLocaleString('vi-VN') : 'Chưa đồng bộ.');
-};
+const status = () =>
+  state || (last ? 'Đã đồng bộ lúc ' + new Date(last).toLocaleTimeString('vi-VN') : 'Đang đồng bộ…');
 function show(t) {
   state = t;
   const e = $('#sst');
   if (e) e.textContent = status();
+  if ($('#syn')) $('#syn').hidden = !failed;
 }
 export function accountCard() {
   if (!cloudOn()) return '';
@@ -176,9 +228,9 @@ export function accountCard() {
   return `<div class="card">
     <h2 style="margin-top:0">Tài khoản</h2>${
       u
-        ? `<p class="sm">Đang đăng nhập: <b>${esc(u.email)}</b>. Tiến độ trên web và iPhone dùng chung tài khoản này.</p>
+        ? `<p class="sm">Đang đăng nhập: <b>${esc(u.email)}</b>. Câu hỏi, note và tiến độ tự đồng bộ giữa web và iPhone mỗi khi bạn mở app, trả lời câu hỏi hoặc quay lại app.</p>
     <p class="sm mut" id="sst">${esc(status())}</p>
-    <div class="row"><button class="pri" id="syn">Đồng bộ ngay</button><button id="scu">Tải dữ liệu học lên</button><button id="lgo">Đăng xuất</button></div>`
+    <div class="row"><button id="syn" ${failed ? '' : 'hidden'}>Thử lại</button><button id="lgo">Đăng xuất</button></div>`
         : `<p class="sm">Đăng nhập cùng một tài khoản trên web và iPhone để tiến độ tự đồng bộ. Không đăng nhập thì app vẫn chạy, tiến độ chỉ nằm trên máy này.</p>${loginForm}`
     }</div>`;
 }
@@ -190,19 +242,6 @@ export function wireAccount(redrawPage) {
     });
   if (!$('#syn')) return;
   $('#syn').onclick = syncNow;
-  $('#scu').onclick = async (e) => {
-    const b = e.currentTarget;
-    b.disabled = true;
-    b.textContent = 'Đang tải lên…';
-    try {
-      await sendContent();
-      toast('Đã tải dữ liệu học lên tài khoản. Máy khác đăng nhập là có, không cần chuyển file.');
-    } catch (x) {
-      toast('Chưa tải lên được: ' + x.message);
-    }
-    b.disabled = false;
-    b.textContent = 'Tải dữ liệu học lên';
-  };
   $('#lgo').onclick = () => {
     signOut();
     redrawPage();

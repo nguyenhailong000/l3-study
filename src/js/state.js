@@ -56,6 +56,15 @@ export const save = () => {
 };
 export const NB = {};
 NOTES.forEach((n) => (NB[n.id] = n));
+/* thêm hoặc thay một note */
+export function setNote({ id, code, lm, title }, html) {
+  const n = { id, code, lm, title };
+  const i = NOTES.findIndex((x) => x.id === id);
+  if (i < 0) NOTES.push(n);
+  else NOTES[i] = n;
+  NB[id] = n;
+  BODIES[id] = html;
+}
 export const MOCKS = SETS.map((s, i) => i).filter((i) => SETS[i].mock);
 
 /* Nội dung note được đọc sau khi Home hiện ra. Chỗ nào cần note thì chờ notesReady. */

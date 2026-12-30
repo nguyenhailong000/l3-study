@@ -58,8 +58,12 @@ export async function dataPage() {
     }</div>
   </div>
   <div>
-<div class="card" ${PHONE && !window.showDirectoryPicker ? 'hidden' : ''}><h2 style="margin-top:0">Obsidian notes</h2>
-    <p>Chọn thư mục <b>CFA L3</b> trong vault. Sau khi sửa note trong Obsidian, quay lại đây bấm <b>Đồng bộ lại</b>. App chỉ đọc, không sửa gì trong vault. Nếu Chrome hỏi quyền và bạn chọn cho phép mỗi lần truy cập, app sẽ tự cập nhật note mỗi khi mở.</p>
+<div class="card" ${PHONE && !window.showDirectoryPicker && !matchMedia('(pointer: fine)').matches ? 'hidden' : ''}><h2 style="margin-top:0">Obsidian notes</h2>
+    <p>Chọn thư mục <b>CFA L3</b> trong vault. ${
+      window.showDirectoryPicker
+        ? 'Khi trình duyệt hỏi quyền, hãy cho phép <b>mỗi lần truy cập</b>: từ đó app tự đọc note mới mỗi khi bạn mở app hoặc quay lại app.'
+        : 'Trình duyệt này không cho app tự đọc lại thư mục, nên sau khi sửa note bạn phải chọn lại. Muốn tự động: dùng Chrome hoặc Edge, còn trong Brave thì bật <b>brave://flags/file-system-access-api</b> rồi mở lại Brave.'
+    } App chỉ đọc, không sửa gì trong vault.</p>
 <p class="sm mut">${info ? `Lần đồng bộ gần nhất: ${new Date(info.at).toLocaleString('vi-VN')} · ${info.n} note` : 'Chưa đồng bộ lần nào: đang dùng bản notes đóng gói sẵn.'}</p>
     <div class="row">${window.showDirectoryPicker ? `${dir ? '<button class="pri" id="again">Đồng bộ lại</button><button id="pick">Đổi thư mục</button>' : '<button class="pri" id="pick">Chọn thư mục vault</button>'}` : ''}<label class="sm">Chọn thư mục (cách 2): <input type="file" id="fold" webkitdirectory></label>
     </div>

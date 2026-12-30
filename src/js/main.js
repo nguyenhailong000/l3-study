@@ -9,7 +9,7 @@ import { draw, quick } from './pages/test.js';
 import { go } from './router.js';
 import { BODIES, Q, S, SETS, VER, app, notesReady, save } from './state.js';
 import { ordered, wrongList } from './stats.js';
-import { applyNotes, sync, walk } from './sync.js';
+import { applyNotes, autoVault } from './sync.js';
 import { look } from './theme.js';
 
 window.mergeIn = (p) => {
@@ -65,9 +65,8 @@ notesReady
       applyNotes(n);
       if (!app.sess) go(app.cur);
     }
-    const h = await kv('dir');
-    if (h && h.queryPermission && (await h.queryPermission({ mode: 'read' })) === 'granted')
-      await sync(await walk(h, '', []), true);
+    await autoVault();
+    addEventListener('focus', () => autoVault().catch(() => {}));
   })
   .catch(() => {});
 

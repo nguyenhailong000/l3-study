@@ -3,6 +3,7 @@ import { CLOUD } from './config.js';
 
 const KEY = 'cfa3app-login';
 export const MEMO = 'cfa3app-sync'; // account.js ghi nhớ lần đồng bộ trước ở đây
+export const NEWDATA = 'cfa3app-newdata'; // có khi máy này vừa có câu hỏi hoặc note mới, chưa gửi lên
 export const cloudOn = () => !!(CLOUD.url && CLOUD.key);
 export const login = () => JSON.parse(localStorage.getItem(KEY) || 'null');
 const keep = (s) =>
