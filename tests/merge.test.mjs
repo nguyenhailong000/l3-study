@@ -72,3 +72,24 @@ test('ngẫu nhiên 3.000 lượt: hai máy luôn hội tụ, không mất câu 
   dev.forEach((d) => assert.ok(same(d.s, cloud)));
   assert.equal(Object.keys(cloud.ans).length, seen.size);
 });
+test('bài đã đọc và buổi đã xong trên hai máy được cộng lại', () => {
+  const r = m({}, { rd: { 'AA1:0': 5 }, dn: { a: 1 } }, { rd: { 'AA1:0': 3, 'AA1:1': 9 }, dn: { b: 2 } });
+  assert.deepEqual(r.rd, { 'AA1:0': 3, 'AA1:1': 9 });
+  assert.deepEqual(r.dn, { a: 1, b: 2 });
+});
+test('tô sáng, bài đã sửa, vị trí đọc, giờ học: sửa sau thì thắng', () => {
+  const at = (t, v) => ({ hl: { k: { t, v } }, ed: { k: { t, v } }, at: { AA1: { t, v } }, plan: { t, v } });
+  for (const [a, b] of [
+    [at(1, 'cũ'), at(2, 'mới')],
+    [at(2, 'mới'), at(1, 'cũ')],
+  ]) {
+    const r = m({}, a, b);
+    assert.deepEqual([r.hl.k.v, r.ed.k.v, r.at.AA1.v, r.plan.v], ['mới', 'mới', 'mới', 'mới']);
+  }
+});
+test('tiến độ cũ chưa có các mục mới vẫn gộp được', () => {
+  const r = m({ ans: {} }, { ans: { q: ans('A', 1) } }, { rd: { x: 1 } });
+  assert.equal(r.ans.q.c, 'A');
+  assert.equal(r.rd.x, 1);
+  assert.equal(r.plan, undefined);
+});

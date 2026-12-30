@@ -1,8 +1,9 @@
 // Gộp tiến độ của hai máy. Hàm thuần, có bài kiểm tra trong tests/merge.test.mjs.
 // base là bản chung lần đồng bộ trước: máy nào khác base thì máy đó đã sửa.
 // Nhờ vậy việc xóa (bỏ lưu câu, làm lại mock) cũng sang được máy kia. Không có base thì chỉ cộng thêm.
-const MAPS = ['ans', 'txt', 'score', 'flag', 'learned', 'mock', 'days'];
-const FIELDS = [...MAPS, 'exam', 'pace', 'run'];
+// rd: bài đã đọc, at: đang đọc tới đâu, hl: chỗ tô sáng, ed: bài đã sửa, dn: buổi trong lịch đã xong
+const MAPS = ['ans', 'txt', 'score', 'flag', 'learned', 'mock', 'days', 'rd', 'at', 'hl', 'ed', 'dn'];
+const FIELDS = [...MAPS, 'exam', 'pace', 'run', 'plan']; // plan: giờ học đã chọn
 export const part = (o) =>
   JSON.parse(
     JSON.stringify(Object.fromEntries(FIELDS.map((f) => [f, o[f] ?? (MAPS.includes(f) ? {} : undefined)]))),
@@ -16,6 +17,7 @@ export const same = (a, b) => {
   return k.length === Object.keys(b).length && k.every((x) => x in b && same(a[x], b[x]));
 };
 const time = (x) => (x && x.t) || 0;
+const later = (x, y) => (time(y) > time(x) ? y : x); // { t: giờ sửa, ... }: sửa sau thì thắng
 
 export function merge3(base, a, b) {
   const theirs = (k) => !!b.ans[k] && (!a.ans[k] || time(b.ans[k]) >= time(a.ans[k])); // câu làm sau thì thắng
@@ -35,6 +37,12 @@ export function merge3(base, a, b) {
     exam: (x, y) => x || y,
     pace: (x, y) => (y && (x === 2 || (!a.exam && b.exam)) ? y : x), // 2 là số mặc định
     run: (x) => x,
+    rd: (x, y) => Math.min(x || Infinity, y || Infinity),
+    dn: (x, y) => x || y,
+    at: later,
+    hl: later,
+    ed: later,
+    plan: later,
   };
   const pick = (f, o, x, y, k) => (same(x, y) || same(y, o) ? x : same(x, o) ? y : both[f](x, y, k));
   const out = {};
