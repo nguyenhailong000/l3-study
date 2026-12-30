@@ -16,6 +16,7 @@ const FILES = [
   'src/css/ui/hoc.css',
   'src/css/ui/plex.css',
   'src/css/ui/prac.css',
+  'src/css/ui/tuongtac.css',
   'src/css/ui/x.css',
   'src/fonts/inter-latin-italic.woff2',
   'src/fonts/inter-latin.woff2',

@@ -31,9 +31,13 @@ function lessons() {
   const T = window.L3T,
     D = { SETS, VIG, NOTES, BODIES: {}, LES: {} };
   const names = {};
+  D.scn = []; // mã vẽ hình tương tác đi kèm bài học, trong dữ liệu riêng
   const box = document.createElement('template');
   for (const [id, body] of Object.entries(BODIES)) {
-    let b = body;
+    let b = body.replace(/<script type="text\/x-scn">([\s\S]*?)<\/script>/g, (_, js) => {
+      D.scn.push(js);
+      return '';
+    });
     const at = [...b.matchAll(/<h3 id=/g)].map((m) => m.index);
     if (!at.length || at[0] > 0) at.unshift(0);
     const list = at.map((a, i) => {
@@ -117,6 +121,11 @@ async function start() {
   await script('titles');
   window.D = lessons();
   for (const f of FILES) await script(f);
+  for (const js of window.D.scn) {
+    const el = document.createElement('script');
+    el.textContent = js;
+    document.body.append(el);
+  }
   window.L3start();
   startSync();
   autoVault().catch(() => {});

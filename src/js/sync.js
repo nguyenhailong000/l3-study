@@ -135,7 +135,9 @@ async function importVault(files) {
   return { notes: out, missing: [...missing] };
 }
 
-export const applyNotes = (list) => list.forEach((n) => setNote(n, n.html));
+/* Bài đã có bản tương tác thì note đọc từ Obsidian không ghi đè lên */
+const fixed = (id) => (BODIES[id] || '').includes('<script type="text/x-scn">');
+export const applyNotes = (list) => list.forEach((n) => fixed(n.id) || setNote(n, n.html));
 
 /* tên, giờ sửa và cỡ của mọi file: giống lần trước thì khỏi đọc lại */
 const stamp = (files) =>
@@ -168,7 +170,9 @@ export async function sync(files, quiet) {
     return;
   }
   // Tự đồng bộ lúc mở app: chỉ vẽ lại trang khi note thật sự đổi, để không nhảy về đầu trang đang đọc
-  const changed = r.notes.some((n) => BODIES[n.id] !== n.html || !NB[n.id] || NB[n.id].title !== n.title);
+  const changed = r.notes.some(
+    (n) => !fixed(n.id) && (BODIES[n.id] !== n.html || !NB[n.id] || NB[n.id].title !== n.title),
+  );
   applyNotes(r.notes);
   const info = { at: Date.now(), n: r.notes.length, missing: r.missing.length, stamp: stamp(files) };
   try {

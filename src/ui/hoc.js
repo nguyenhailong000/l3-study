@@ -61,7 +61,7 @@ const sdx = () => { const d = $('#sd'); if (!d.className) return; d.className = 
 
 /* ---------- bôi chữ trước, chọn tô sáng sau ---------- */
 const HLS = {}; // vùng chữ -> [[đầu, cuối]]
-const tnodes = (box) => { const w = document.createTreeWalker(box, 4, (n) => (n.parentElement.closest('math,svg,.zm,button') ? 2 : 1)), T = []; let p = 0; while (w.nextNode()) { T.push([w.currentNode, p]); p += w.currentNode.length; } return T; };
+const tnodes = (box) => { const w = document.createTreeWalker(box, 4, (n) => (n.parentElement.closest('math,svg,.zm,button,.tt') ? 2 : 1)), T = []; let p = 0; while (w.nextNode()) { T.push([w.currentNode, p]); p += w.currentNode.length; } return T; };
 const paintHL = (root = document) => $$('[data-h]', root).forEach((box) => { $$('mark.hl1', box).forEach((m) => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); }); (HLS[box.dataset.h] || []).forEach(([a, b], k) => tnodes(box).forEach(([n, p]) => { const s = Math.max(0, a - p), e = Math.min(n.length, b - p); if (e <= s || !n.data.slice(s, e).trim()) return; const x = document.createRange(); x.setStart(n, s); x.setEnd(n, e); const m = document.createElement('mark'); m.className = 'hl1'; m.dataset.k = k; x.surroundContents(m); })); });
 let sel1 = null;
 const popHide = () => { const p = $('#hlp'); p.className = ''; sel1 = null; };
