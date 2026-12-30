@@ -41,6 +41,46 @@ export async function signIn(email, password) {
   keep(await (await call('/auth/v1/token?grant_type=password', json('POST', { email, password }))).json());
 }
 
+/* ---------- đăng nhập bằng Google ----------
+   Sang trang Google rồi quay về app kèm mã dùng một lần. Mã chỉ đổi được thẻ đăng nhập
+   khi đi cùng chuỗi bí mật nằm trên chính máy này (PKCE), nên người khác lấy được mã cũng vô ích. */
+const SECRET = 'cfa3app-pkce';
+const b64 = (buf) =>
+  btoa(String.fromCharCode(...new Uint8Array(buf))).replace(
+    /[+/=]/g,
+    (c) => ({ '+': '-', '/': '_' })[c] || '',
+  );
+/* Google chỉ quay về được trang https hoặc localhost */
+export const googleOn = () => !!CLOUD.google && isSecureContext && location.protocol.startsWith('http');
+export async function startGoogle() {
+  const secret = b64(crypto.getRandomValues(new Uint8Array(48)));
+  localStorage.setItem(SECRET, secret);
+  const q = new URLSearchParams({
+    provider: 'google',
+    redirect_to: location.origin + location.pathname,
+    code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))),
+    code_challenge_method: 's256',
+    prompt: 'select_account',
+  });
+  location.assign(`${CLOUD.url}/auth/v1/authorize?${q}`);
+}
+/* Gọi khi mở app. Trả về true nếu vừa đăng nhập xong. */
+export async function finishGoogle() {
+  const q = new URLSearchParams(location.search);
+  const code = q.get('code');
+  const error =
+    q.get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
+  if (!code && !error) return false;
+  history.replaceState(null, '', location.pathname);
+  const secret = localStorage.getItem(SECRET);
+  localStorage.removeItem(SECRET);
+  if (!secret) return false; // không phải do máy này bấm đăng nhập
+  if (error) throw new Error(error);
+  const body = json('POST', { auth_code: code, code_verifier: secret });
+  keep(await (await call('/auth/v1/token?grant_type=pkce', body)).json());
+  return true;
+}
+
 /* Thẻ đăng nhập sống một giờ, hết hạn thì đổi thẻ mới. Nhiều lệnh cùng lúc dùng chung một lần đổi. */
 let renewing;
 const renew = () =>
@@ -94,20 +134,31 @@ export async function writeRow(rev, data) {
   }
 }
 
-/* ---------- file dữ liệu học, nén lại, trong thư mục riêng của người dùng ---------- */
-const file = (kind) => `/storage/v1/object/${kind}study/${login().id}/l3-study-data.json.gz`;
+/* ---------- dữ liệu học: chủ app gửi lên, người được mời đọc cùng ---------- */
+/* { host, at }: ai là chủ và bản hiện có. Không có dòng nào nghĩa là tài khoản này chưa được mời. */
+export const readStudy = async () => (await (await authed('/rest/v1/content?select=host,at')).json())[0];
+export const NOTINVITED =
+  'Tài khoản này chưa được mời. Hãy nhờ chủ app thêm đúng địa chỉ Gmail của bạn, rồi đăng nhập bằng Google';
+
+export const readInvites = async () =>
+  (await (await authed('/rest/v1/invites?select=email&order=created_at')).json()).map((x) => x.email);
+export const invite = (email) => authed('/rest/v1/invites', json('POST', { email }));
+export const uninvite = (email) =>
+  authed('/rest/v1/invites?email=eq.' + encodeURIComponent(email), { method: 'DELETE' });
+
+const file = (kind, host) => `/storage/v1/object/${kind}study/${host}/l3-study-data.json.gz`;
 export async function uploadContent(data) {
   const zip = new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'));
-  await authed(file(''), {
+  await authed(file('', login().id), {
     method: 'POST',
     body: await new Response(zip).blob(),
     headers: { 'Content-Type': 'application/gzip', 'x-upsert': 'true' },
   });
   const at = Date.now();
-  await authed(mine(), json('PATCH', { content_at: at }));
+  await authed('/rest/v1/content?host=eq.' + login().id, json('PATCH', { at }));
   return at;
 }
-export async function downloadContent(at) {
-  const r = await authed(file('authenticated/') + '?v=' + at);
+export async function downloadContent({ host, at }) {
+  const r = await authed(file('authenticated/', host) + '?v=' + at);
   return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }

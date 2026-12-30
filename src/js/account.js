@@ -3,22 +3,27 @@ import { apply } from './backup.js';
 import {
   MEMO,
   NEWDATA,
+  NOTINVITED,
   cloudOn,
   downloadContent,
+  invite,
   login,
+  readInvites,
   readRow,
+  readStudy,
   signOut,
+  uninvite,
   uploadContent,
   writeRow,
 } from './cloud.js';
 import { put } from './db.js';
-import { $, esc, main, toast } from './dom.js';
+import { $, $$, esc, main, toast } from './dom.js';
 import { loginForm, wireLogin } from './login.js';
 import { merge3, part, same } from './merge.js';
 import { go } from './router.js';
 import { BODIES, NOTES, PHONE, S, SETS, VER, VIG, app, notesReady, save, setNote } from './state.js';
 
-/* Ghi nhớ lần đồng bộ trước: { id, rev, base, content (bản dữ liệu học đang có), sig (dấu vân tay của nó) } */
+/* Ghi nhớ lần đồng bộ trước: { id, host, rev, base, content (bản dữ liệu học đang có), sig (dấu vân tay của nó) } */
 const memo = () => {
   const m = JSON.parse(localStorage.getItem(MEMO) || '{}');
   return m.id === login()?.id ? m : { content: m.id ? 0 : m.content };
@@ -38,10 +43,10 @@ export const content = () => ({
 /* ---------- một lần đồng bộ ---------- */
 async function round() {
   const old = memo();
-  const row = await readRow('rev,content_at');
+  const row = await readRow('rev');
   const rev = row ? row.rev : 0;
   const mine = part(S);
-  if (rev && rev === old.rev && old.base && same(mine, old.base)) return row; // không máy nào đổi gì
+  if (rev && rev === old.rev && old.base && same(mine, old.base)) return true; // không máy nào đổi gì
 
   let theirs = part({});
   if (rev) theirs = rev === old.rev && old.base ? old.base : part((await readRow('data')).data);
@@ -59,7 +64,7 @@ async function round() {
   const next = merge3(base, send, guard);
   let now = rev;
   if (!rev || !same(next, theirs)) {
-    if (!(await writeRow(rev, next))) return null; // máy khác vừa ghi, làm lại
+    if (!(await writeRow(rev, next))) return false; // máy khác vừa ghi, làm lại
     now = rev + 1;
   }
   // Trong lúc chờ mạng có thể đã trả lời thêm câu: gộp lần nữa rồi mới ghi vào máy
@@ -72,7 +77,7 @@ async function round() {
     redraw();
   }
   if (!same(part(S), next)) later();
-  return { content_at: row ? row.content_at : 0 };
+  return true;
 }
 
 /* Vẽ lại các trang có số liệu; trang đang đọc hoặc đang nhập thì để yên */
@@ -100,12 +105,16 @@ export const syncNow = () =>
     if (!cloudOn() || !login()) return;
     try {
       failed = false;
-      let row = null;
-      for (let k = 0; k < 4 && !row; k++) row = await round();
-      if (!row) throw new Error('máy khác đang ghi, sẽ tự thử lại');
+      const study = await readStudy();
+      if (!study) throw Object.assign(new Error(NOTINVITED), { plain: true });
+      if (memo().host !== study.host) remember({ host: study.host });
+      let ok = false;
+      for (let k = 0; k < 4 && !ok; k++) ok = await round();
+      if (!ok) throw new Error('máy khác đang ghi, sẽ tự thử lại');
       await notesReady;
-      await receive(row.content_at || 0);
-      await send(row.content_at || 0);
+      await receive(study);
+      if (study.host === login().id) await send(study.at);
+      else localStorage.removeItem(NEWDATA); // người được mời chỉ đọc
       last = Date.now();
       show('');
     } catch (e) {
@@ -115,7 +124,7 @@ export const syncNow = () =>
           ? 'Phiên đăng nhập đã hết, hãy đăng nhập lại.'
           : navigator.onLine === false || e.name === 'TypeError'
             ? 'Không có mạng. Tiến độ vẫn lưu trên máy, có mạng sẽ gửi.'
-            : 'Chưa đồng bộ được: ' + e.message,
+            : (e.plain ? '' : 'Chưa đồng bộ được: ') + e.message,
       );
       if (!login()) toast('Phiên đăng nhập đã hết. Mở Profile để đăng nhập lại.');
     }
@@ -139,11 +148,12 @@ async function fingerprint() {
 }
 
 /* Trên tài khoản có bản mới hơn: tải về và dùng ngay, không cắt ngang lúc đang đọc hay đang làm bài */
-async function receive(at) {
+async function receive(study) {
+  const { at } = study;
   if (at <= (memo().content || 0)) return;
   if (OWN) return remember({ content: at, sig: memo().sig || (await fingerprint()) });
   show('Đang tải câu hỏi và note mới…');
-  const { BODIES: bodies, ...data } = await downloadContent(at);
+  const { BODIES: bodies, ...data } = await downloadContent(study);
   if (data.kind !== 'l3study' || !data.SETS || !bodies) throw new Error('dữ liệu học trên tài khoản bị lỗi');
   const now = content();
   const newQuestions =
@@ -160,7 +170,7 @@ async function receive(at) {
 let looked = false;
 async function send(at) {
   const fresh = !!localStorage.getItem(NEWDATA);
-  if (app.sess || (at && !fresh && (looked || !OWN))) return;
+  if (app.sess || !isSecureContext || (at && !fresh && (looked || !OWN))) return;
   const sig = await fingerprint();
   const m = memo();
   if (!at || (sig !== m.sig && (fresh || m.sig))) {
@@ -230,11 +240,53 @@ export function accountCard() {
       u
         ? `<p class="sm">Đang đăng nhập: <b>${esc(u.email)}</b>. Câu hỏi, note và tiến độ tự đồng bộ giữa web và iPhone mỗi khi bạn mở app, trả lời câu hỏi hoặc quay lại app.</p>
     <p class="sm mut" id="sst">${esc(status())}</p>
-    <div class="row"><button id="syn" ${failed ? '' : 'hidden'}>Thử lại</button><button id="lgo">Đăng xuất</button></div>`
+    <div class="row"><button id="syn" ${failed ? '' : 'hidden'}>Thử lại</button><button id="lgo">Đăng xuất</button></div>${inviteBox()}`
         : `<p class="sm">Đăng nhập cùng một tài khoản trên web và iPhone để tiến độ tự đồng bộ. Không đăng nhập thì app vẫn chạy, tiến độ chỉ nằm trên máy này.</p>${loginForm}`
     }</div>`;
 }
+/* Chủ app mời người học cùng: họ đọc được câu hỏi và note, tiến độ của mỗi người vẫn riêng */
+const inviteBox = () =>
+  memo().host === login().id
+    ? `<h3>Học cùng bạn bè</h3>
+    <p class="sm">Người bạn mời đăng nhập bằng Google sẽ thấy câu hỏi và note của bạn. Tiến độ của mỗi người vẫn riêng.</p>
+    <ul id="ivl" class="sm"></ul>
+    <form id="ivf" class="row"><input type="email" id="ive" placeholder="Địa chỉ Gmail của bạn học" required><button>Mời</button></form>`
+    : '';
+async function drawInvites() {
+  if (!$('#ivl')) return;
+  try {
+    const list = await readInvites();
+    if (!$('#ivl')) return;
+    $('#ivl').innerHTML = list
+      .map((m) => `<li>${esc(m)} <button data-un="${esc(m)}">Bỏ mời</button></li>`)
+      .join('');
+    $$('#ivl button').forEach(
+      (b) =>
+        (b.onclick = () =>
+          uninvite(b.dataset.un)
+            .then(drawInvites)
+            .catch((e) => toast('Chưa bỏ mời được: ' + e.message))),
+    );
+  } catch (e) {
+    if ($('#ivl')) $('#ivl').textContent = 'Chưa đọc được danh sách mời: ' + e.message;
+  }
+}
 export function wireAccount(redrawPage) {
+  if ($('#ivf')) {
+    drawInvites();
+    $('#ivf').onsubmit = async (e) => {
+      e.preventDefault();
+      const mail = $('#ive').value.trim().toLowerCase();
+      try {
+        await invite(mail);
+        $('#ive').value = '';
+        toast(`Đã mời ${mail}. Bạn ấy chỉ cần mở app và đăng nhập bằng Google.`);
+        await drawInvites();
+      } catch (x) {
+        toast(x.status === 409 ? 'Địa chỉ này đã được mời.' : 'Chưa mời được: ' + x.message);
+      }
+    };
+  }
   if ($('#lgf'))
     wireLogin(async () => {
       redrawPage();

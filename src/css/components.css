@@ -513,3 +513,14 @@ table.st tr:hover td {
 .note > .wait {
   contain-intrinsic-size: auto 120px;
 }
+
+/* màn hình khi máy chưa có dữ liệu */
+.first {
+  max-width: 560px;
+}
+.first > * {
+  margin: 0 0 14px;
+}
+.first .card h2 {
+  margin-top: 0;
+}

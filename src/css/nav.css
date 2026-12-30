@@ -140,3 +140,7 @@ header .tools a {
     background: var(--gl2);
   }
 }
+
+#hd:empty {
+  display: none;
+}

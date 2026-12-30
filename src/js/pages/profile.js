@@ -9,7 +9,7 @@ import { go } from '../router.js';
 import { KEY, PHONE, S, app, save } from '../state.js';
 import { daysLeft, ordered } from '../stats.js';
 import { pick, sync } from '../sync.js';
-import { look } from '../theme.js';
+import { look, motion, setMotion, systemStill } from '../theme.js';
 
 export async function dataPage() {
   let info = null,
@@ -47,6 +47,15 @@ export async function dataPage() {
     <div class="row">
       <span class="grow">Cỡ chữ</span><button data-go="smaller">A−</button><button data-go="bigger">A+</button>
     </div>
+    <p style="margin:14px 0 6px">Chuyển động</p>
+    <div class="seg" style="margin:0">${[
+      ['auto', 'Theo máy'],
+      ['on', 'Bật'],
+      ['off', 'Tắt'],
+    ]
+      .map(([k, t]) => `<button data-mo="${k}" class="${motion() === k ? 'on' : ''}">${t}</button>`)
+      .join('')}</div>
+    ${systemStill() ? '<p class="sm mut">Máy này đang tắt hiệu ứng chuyển động, nên "Theo máy" cũng là tắt. Chọn Bật để app vẫn chuyển động.</p>' : ''}
   </div>
 <div class="card">
     <h2 style="margin-top:0">Phone app</h2>${
@@ -84,6 +93,13 @@ export async function dataPage() {
         save();
         look();
         $$('[data-th]', main).forEach((x) => x.classList.toggle('on', x === b));
+      }),
+  );
+  $$('[data-mo]', main).forEach(
+    (b) =>
+      (b.onclick = () => {
+        setMotion(b.dataset.mo);
+        dataPage();
       }),
   );
   $('#exd').onchange = (e) => {
