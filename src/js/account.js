@@ -16,8 +16,7 @@ import {
   writeRow,
 } from './cloud.js';
 import { put } from './db.js';
-import { $, esc, toast } from './dom.js';
-import { loginForm, wireLogin } from './login.js';
+import { $ } from './dom.js';
 import { merge3, part, same } from './merge.js';
 import { BODIES, NOTES, PHONE, S, SETS, VER, VIG, app, notesReady, save, setNote } from './state.js';
 
@@ -142,15 +141,12 @@ async function receive(study) {
   show('Đang tải câu hỏi và note mới…');
   const { BODIES: bodies, ...data } = await downloadContent(study);
   if (data.kind !== 'l3study' || !data.SETS || !bodies) throw new Error('dữ liệu học trên tài khoản bị lỗi');
-  const now = content();
-  const newQuestions =
-    JSON.stringify([now.VER, now.SETS, now.VIG]) !== JSON.stringify([data.VER, data.SETS, data.VIG]);
   await put({ data, bodies, notes: null, info: null });
   for (const n of data.NOTES) setNote(n, bodies[n.id]);
   remember({ content: at, sig: undefined });
   localStorage.removeItem(NEWDATA);
-  if (newQuestions) reloadLater = true; // bộ câu hỏi chỉ đổi khi app được mở lại
-  redraw();
+  reloadLater = true; // câu hỏi và danh sách bài được dựng lúc mở app
+  if (!app.sess) location.reload();
 }
 
 /* Máy này có bản mới, hoặc tài khoản chưa có gì: tự gửi lên. Không đổi gì thì không gửi. */
@@ -198,56 +194,17 @@ export function startSync() {
   syncNow();
 }
 
-/* Xóa tiến độ trên mọi máy: gửi bản trống, không đi qua bước gộp */
-export async function wipe() {
-  if (!cloudOn() || !login()) return;
-  await running;
-  for (let k = 0; k < 4; k++) {
-    const row = await readRow('rev');
-    if (await writeRow(row ? row.rev : 0, part({}))) break;
-    if (k === 3) throw new Error('máy khác đang ghi, thử lại sau');
-  }
-  localStorage.removeItem(MEMO);
-}
-
-/* ---------- thẻ Tài khoản ở Profile ---------- */
-const status = () =>
-  state || (last ? 'Đã đồng bộ lúc ' + new Date(last).toLocaleTimeString('vi-VN') : 'Đang đồng bộ…');
+/* ---------- phần Tài khoản ở Hồ sơ ---------- */
+export const syncState = () =>
+  failed ? 'Chưa được, bấm để thử lại' : state || (last ? 'Lúc ' + clock(last) : 'Đang đồng bộ…');
+const clock = (t) => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 function show(t) {
   state = t;
   const e = $('#sst');
-  if (e) e.textContent = status();
-  if ($('#syn')) $('#syn').hidden = !failed;
+  if (e) e.textContent = syncState();
 }
-export function accountCard() {
-  if (!cloudOn()) return '';
-  const u = login();
-  return `<div class="card">
-    <h2 style="margin-top:0">Tài khoản</h2>${
-      u
-        ? `<p class="sm">Đang đăng nhập: <b>${esc(u.email)}</b>. Câu hỏi, note và tiến độ tự đồng bộ giữa web và iPhone mỗi khi bạn mở app, trả lời câu hỏi hoặc quay lại app.</p>
-    <p class="sm mut" id="sst">${esc(status())}</p>
-    <div class="row"><button id="syn" ${failed ? '' : 'hidden'}>Thử lại</button>${googleOn() && !u.google ? '<button class="pri" id="lgk">Kết nối Google</button>' : ''}<button id="lgo">Đăng xuất</button></div>
-    ${u.google ? '<p class="sm mut">Đã kết nối Google. Máy này tự giữ đăng nhập.</p>' : ''}`
-        : `<p class="sm">Đăng nhập cùng một tài khoản trên web và iPhone để tiến độ tự đồng bộ. Không đăng nhập thì app vẫn chạy, tiến độ chỉ nằm trên máy này.</p>${loginForm}`
-    }</div>`;
-}
-/* Người được mời: không thấy các ô nạp dữ liệu và Obsidian, vì họ dùng bài học của chủ app */
-export const isGuest = () => !!login() && !!memo().host && memo().host !== login().id;
-
-export function wireAccount(redrawPage) {
-  if ($('#lgf'))
-    wireLogin(async () => {
-      redrawPage();
-      await syncNow();
-    });
-  if (!$('#syn')) return;
-  $('#syn').onclick = syncNow;
-  if ($('#lgk')) $('#lgk').onclick = () => startGoogle(login().email).catch((e) => toast(e.message));
-  $('#lgo').onclick = async () => {
-    $('#lgo').disabled = true;
-    await Promise.race([syncNow(), new Promise((ok) => setTimeout(ok, 3000))]); // gửi nốt câu vừa làm
-    signOut();
-    location.reload(); // về trang đăng nhập
-  };
+export async function logout() {
+  await Promise.race([syncNow(), new Promise((ok) => setTimeout(ok, 3000))]); // gửi nốt câu vừa làm
+  signOut();
+  location.reload(); // về trang đăng nhập
 }

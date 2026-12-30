@@ -1,13 +1,13 @@
 // Mở giao diện "Bản đồ nhiệt": chuẩn bị dữ liệu và tiến độ, rồi nạp các file trong src/ui.
 // Các file src/ui là script thường, dùng chung biến với nhau; real.js nối chúng với tiến độ đã lưu.
-import { accountCard, isGuest, startSync, wipe, wireAccount } from './account.js';
+import { logout, startSync, syncNow, syncState } from './account.js';
 import { merge } from './backup.js';
-import { login } from './cloud.js';
-import { kv } from './db.js';
+import { cloudOn, login, readCalendar, startGoogle } from './cloud.js';
+import { kv, put } from './db.js';
 import { esc, toast } from './dom.js';
 import { BODIES, KEY, NOTES, S, SETS, VER, VIG, app, notesReady, save } from './state.js';
 import { isWrong, mday, res, streak } from './stats.js';
-import { applyNotes, autoVault, pick, sync } from './sync.js';
+import { applyNotes, autoVault } from './sync.js';
 
 const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real'];
 const script = (name, src = `src/ui/${name}.js`) =>
@@ -95,12 +95,11 @@ window.L3B = {
   merge,
   toast,
   login,
-  accountCard,
-  wireAccount,
-  wipe,
-  isGuest,
-  pick,
-  sync,
+  cloud: cloudOn(),
+  syncState,
+  syncNow,
+  logout,
+  google: () => startGoogle(login().email).catch((e) => toast(e.message)),
   data: { SETS, VIG, NOTES, BODIES },
 };
 window.mergeIn = (p) => {
@@ -120,6 +119,7 @@ async function start() {
   if (!window.katex) await script('katex', 'vendor/katex.min.js');
   await script('titles');
   window.D = lessons();
+  window.D.CAL = await kv('cal').catch(() => null);
   for (const f of FILES) await script(f);
   for (const js of window.D.scn) {
     const el = document.createElement('script');
@@ -128,7 +128,18 @@ async function start() {
   }
   window.L3start();
   startSync();
+  refreshCalendar();
   autoVault().catch(() => {});
   addEventListener('focus', () => autoVault().catch(() => {}));
+}
+async function refreshCalendar() {
+  if (!cloudOn() || !login()) return;
+  try {
+    const c = await readCalendar();
+    if (!c || c.at === (await kv('cal'))?.at) return;
+    await put({ cal: c });
+    window.applyCal(c);
+    app.redraw?.();
+  } catch (e) {}
 }
 export const ready = start();

@@ -111,3 +111,17 @@ create policy "study: host replaces" on storage.objects
     and (select private.host()) = (select auth.uid())
   )
   with check (bucket_id = 'study' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Lịch Google của từng người, hiện trong trang Lịch học. Mỗi người chỉ đọc được lịch của mình;
+-- ghi chỉ làm được từ phía máy chủ, app không ghi.
+create table if not exists public.calendar (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.calendar enable row level security;
+revoke all on public.calendar from anon, authenticated;
+grant select on public.calendar to authenticated;
+drop policy if exists "calendar: own row" on public.calendar;
+create policy "calendar: own row" on public.calendar
+  for select to authenticated using ((select auth.uid()) = user_id);

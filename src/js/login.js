@@ -13,7 +13,7 @@ const byPassword = `<form id="lgf" class="row">
   </form>`;
 export const loginForm = `${
   googleOn()
-    ? `<button type="button" id="lgg">${G}Tiếp tục với Google</button>
+    ? `<button type="button" id="lgg" class="gg">${G}Tiếp tục với Google</button>
   <details class="sm"><summary>Dùng mật khẩu</summary>${byPassword}</details>`
     : byPassword
 }<p id="lmsg" class="sm mut"></p>`;
@@ -29,7 +29,12 @@ export const loginError = (e) =>
   );
 
 export function wireLogin(done) {
-  if ($('#lgg')) $('#lgg').onclick = () => startGoogle().catch(loginError);
+  if ($('#lgg'))
+    $('#lgg').onclick = () =>
+      startGoogle().catch((e) => {
+        $('.lg details')?.setAttribute('open', '');
+        loginError(e);
+      });
   $('#lgf').onsubmit = async (e) => {
     e.preventDefault();
     const b = $('#lgf button');

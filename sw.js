@@ -23,6 +23,8 @@ const FILES = [
   'src/fonts/inter-vietnamese-italic.woff2',
   'src/fonts/inter-vietnamese.woff2',
   'src/fonts/plex-latin.woff2',
+  'src/fonts/plex-mono-0.woff2',
+  'src/fonts/plex-mono-1.woff2',
   'src/fonts/plex-vi.woff2',
   'src/fonts/stix-two-math.woff2',
   'src/js/account.js',

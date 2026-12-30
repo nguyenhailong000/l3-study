@@ -1,7 +1,7 @@
 /* Nối giao diện với dữ liệu thật: tiến độ lấy từ kho cũ (khóa cfa3app-v1, đồng bộ qua account.js),
    mọi thay đổi được ghi lại vào đó. Tên trường phải khớp src/js/merge.js. */
 const RB = window.L3B, PG = RB.S;
-let RS = { done: 0, total: 0, acc: 0, days: 0, mocks: 0 };
+let RS = { done: 0, total: 0, acc: 0, mocks: 0, week: 0, hours: 0, best: 0 };
 let DAYS = {}, live = false;
 const dayKey = (t) => iso(new Date(t));
 const allQ = Object.values(QQ);
@@ -33,7 +33,15 @@ function refresh() {
     const [id, i] = x.rd.split(':');
     return ML[id] && LS(id)[i] ? [['book', LS(id)[i].t, `${SUB[ML[id].s].n}, LM${ML[id].n}`, when, '', `les:${id}:${i}`]] : [];
   }));
-  RS = { done, total, acc: done ? Math.round((ok * 100) / done) : 0, days: Object.keys(DAYS).length, mocks: MK.filter((_, i) => (PG.mock[mockSet(i)] || {}).done).length };
+  /* điểm tăng trong 7 ngày: phần điểm đến từ câu trả lời đúng trong tuần */
+  const since = Date.now() - 7 * 864e5;
+  const gain = LM.reduce((n, l) => { const L = BYLM[l.id] || []; return L.length ? n + (l.p * L.filter((q) => RB.res(q) === true && (PG.ans[q.id].t || 0) > since).length) / L.length : n; }, 0);
+  /* giờ đã học, ước tính: số phút của các bài đã đọc, cộng 1,5 phút mỗi câu đã làm */
+  const read = LM.reduce((n, l) => n + LS(l.id).reduce((m, x, i) => m + (RD.has(key(l.id, i)) ? Math.max(1, Math.round(x.w / 200)) : 0), 0), 0);
+  const all = Object.keys(DAYS).sort();
+  let best = 0;
+  for (let i = 0, run = 0; i < all.length; i++) { run = i && addD(all[i - 1], 1) === all[i] ? run + 1 : 1; best = Math.max(best, run); }
+  RS = { done, total, week: gain ? '+' + gain.toFixed(1).replace('.', ',') : 0, hours: Math.round((read + done * 1.5) / 60), best, acc: done ? Math.round((ok * 100) / done) : 0, mocks: MK.filter((_, i) => (PG.mock[mockSet(i)] || {}).done).length };
   STREAK = RB.streak();
   const ticked = {};
   Object.values(P.dn).flat().forEach((t) => (t.L || [t]).forEach((x) => { if (x.k === 'q') { const k = key(x.id, x.i); ticked[k] = (ticked[k] || 0) + x.n; } }));
@@ -44,23 +52,24 @@ const done7 = (i) => !!DAYS[addD(iso(new Date()), i - TODAY)];
 const mockState = (i) => { const m = PG.mock[mockSet(i)]; return !m ? 'Chưa làm' : m.done ? 'Đã nộp' : 'Đã làm một phần'; };
 const mockBack = () => (PG.mock[mockSet(st.mk)] ? `<button class="rs" data-a="mrev"><span><b>Xem lại phần đã nộp của Mock ${st.mk + 1}</b><small>Xem đáp án và chấm essay</small></span>${ic('go')}</button>` : '');
 
-/* ---------- hồ sơ: tài khoản và dữ liệu ---------- */
-const accountBox = () => `<div class="acct">${RB.accountCard()}<div class="card"><h2>Sao lưu</h2><p class="sm mut">Tải tiến độ ra một file, hoặc gộp tiến độ từ file sao lưu.</p><div class="row"><button data-a="bkout">Tải file sao lưu</button><label class="sm">Nạp và gộp <input type="file" id="bkin" accept=".json"></label><button data-a="bkwipe">Xóa toàn bộ tiến độ</button></div></div>${RB.isGuest() ? '' : `<div class="card"><h2>Note từ Obsidian</h2><p class="sm mut">Chọn thư mục CFA L3 trong vault. App chỉ đọc.</p><div class="row">${window.showDirectoryPicker ? '<button data-a="obs">Chọn thư mục vault</button>' : ''}<label class="sm">Chọn thư mục <input type="file" id="fold" webkitdirectory></label><label class="sm">Nạp file dữ liệu <input type="file" id="pdata" accept=".json,application/json"></label></div></div>`}</div>`;
-document.addEventListener('change', (e) => {
-  const t = e.target;
-  if (t.id === 'fold') RB.sync([...t.files].map((f) => ({ path: f.webkitRelativePath, file: f })));
-  if (t.id === 'pdata' && window.loadData) window.loadData(t.files[0]);
-  if (t.id === 'bkin') t.files[0].text().then((x) => { const o = JSON.parse(x); if (!o.ans) throw 0; RB.merge(o); RB.save(); hydrate(); draw(0); RB.toast('Đã gộp tiến độ từ file.'); }).catch(() => RB.toast('File không đúng định dạng sao lưu.'));
-});
+/* ---------- hồ sơ: tài khoản ---------- */
+const accountRows = (row) => {
+  const u = RB.cloud && RB.login();
+  if (!u) return '';
+  return `<h3 class="gt">Tài khoản</h3><section class="cd set">${row('user', 'Google', u.google ? 'Đã kết nối' : 'Chưa kết nối', u.google ? '' : 'gcon')}${row('redo', 'Đồng bộ', `<span id="sst">${esc(RB.syncState())}</span>`, 'syncnow')}<button class="sr red" data-a="signout">${ic('out')}<span>Đăng xuất</span></button></section>`;
+};
 Object.assign(A, {
-  obs: () => RB.pick(false),
-  bkout: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(PG)], { type: 'application/json' })); a.download = `cfa-l3-progress-${iso(new Date())}.json`; a.click(); },
-  bkwipe: async () => {
-    if (!confirm(`Xóa hết tiến độ, câu sai và đánh dấu${RB.login() ? ' trên mọi máy đang dùng tài khoản này' : ''}?`)) return;
-    try { live = false; await RB.wipe(); localStorage.removeItem(RB.KEY); localStorage.removeItem('l3-note-edits-mau'); location.reload(); }
-    catch (x) { live = true; RB.toast('Chưa xóa gì, vì không xóa được trên tài khoản: ' + x.message); }
-  },
+  gcon: () => RB.google(),
+  syncnow: () => RB.syncNow(),
+  signout: () => RB.logout(),
 });
+
+/* Lịch Google của riêng người đăng nhập (bảng calendar), không nằm trong dữ liệu học dùng chung */
+window.applyCal = (c) => {
+  if (!c || !c.raw) return;
+  P.cals = c.cals;
+  setEv(c.raw.flatMap((e) => fromG(e, e.cal)), +new Date(c.at));
+};
 
 /* ---------- từ tiến độ đã lưu sang giao diện ---------- */
 function hydrate() {
@@ -88,7 +97,7 @@ function hydrate() {
   Object.values(PG.dn || {}).forEach((x) => (P.dn[x.d] = P.dn[x.d] || []).push(x.task));
   const r = PG.run;
   st.saved = r && r.v === 2 && r.ids.every((id) => QQ[id]) ? { title: r.title, list: r.ids.map((id) => QQ[id]), i: r.i, ans: { ...r.ans }, fl: { ...r.fl }, left: r.left, total: r.total, mi: r.mi, exam: 1, r: [], cut: {} } : null;
-  st.th = PG.plan || PG.dark ? (PG.dark ? 'dark' : 'light') : 'dark';
+  st.th = PG.th || 'light';
   const last = Object.entries(PG.at || {}).sort((a, b) => b[1].t - a[1].t)[0];
   if (last && ML[last[0]] && st.view !== 'note') { st.lo = last[0]; st.ls = ML[last[0]].s; }
   PLC = null;
@@ -115,8 +124,8 @@ function persist() {
     const c = JSON.parse(JSON.stringify({ min: P.min, win: P.win, sub: P.sub, td: P.td, tt: P.tt, off: P.off, extra: P.extra, exam: P.exam }));
     const { t, ...old } = PG.plan || {};
     if (st.view !== 'setup' && !same(old, c)) { PG.plan = { t: now, ...c }; ch = true; }
-    if (PG.plan && !!PG.dark !== dark()) { PG.dark = dark(); ch = true; }
   }
+  if (PG.th !== st.th && (PG.th || st.th !== 'light')) { PG.th = st.th; ch = true; }
   const dn = {};
   Object.entries(P.dn).forEach(([d, L]) => L.forEach((t) => (dn[`${d}|${t.k}|${t.id || ''}|${t.i ?? ''}`] = { d, task: t })));
   Object.entries(dn).forEach(([k, v]) => put('dn', k, v));
@@ -168,7 +177,7 @@ A.mrev = () => {
   const q = cur(); PG.score[q.id] = Math.min(q.p, pts); RB.save();
 }; }
 { const f = save1; save1 = () => { planOn = true; f(); persist(); }; }
-{ const d0 = draw; draw = (en, c) => { refresh(); d0(en, c); if (st.view === 'me') RB.wireAccount(() => draw(0)); }; }
+{ const d0 = draw; draw = (en, c) => { refresh(); d0(en, c); }; }
 
 let pt = 0;
 const soon = () => { clearTimeout(pt); pt = setTimeout(persist, 0); };
@@ -179,6 +188,7 @@ document.addEventListener('visibilitychange', () => document.hidden && persist()
 
 window.L3start = () => {
   hydrate();
+  window.applyCal(D.CAL);
   live = true;
   /* Vừa nhận tiến độ từ máy khác: luôn nạp lại ngay, kể cả khi không vẽ lại. Nếu không,
      lần ghi sau sẽ tưởng những bài máy kia vừa đọc hay sửa là đã bị xóa ở máy này. */

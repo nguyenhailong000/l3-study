@@ -169,6 +169,9 @@ export async function uploadContent(data) {
   await authed('/rest/v1/content?host=eq.' + login().id, json('PATCH', { at }));
   return at;
 }
+/* Lịch Google của riêng mình: mỗi người chỉ đọc được dòng của mình */
+export const readCalendar = async () =>
+  (await (await authed('/rest/v1/calendar?select=data')).json())[0]?.data;
 export async function downloadContent({ host, at }) {
   const r = await authed(file('authenticated/', host) + '?v=' + at);
   return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
