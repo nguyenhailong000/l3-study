@@ -17,10 +17,11 @@ function clean(box, paste) {
 }
 const frz = (b) => { $$('math', b).forEach((m) => { const s = m.closest('.katex') || m; s.contentEditable = 'false'; s.dataset.fx = 1; }); $$('svg', b).forEach((v) => { let h = v; while (h.parentElement !== b && h.parentElement.tagName === 'DIV') h = h.parentElement; h.contentEditable = 'false'; h.dataset.fg = 1; }); };
 const outHTML = (b) => { const c = b.cloneNode(true); $$('[contenteditable]', c).forEach((e) => e.removeAttribute('contenteditable')); $$('[data-fx],[data-fg]', c).forEach((e) => { delete e.dataset.fx; delete e.dataset.fg; }); const ids = new Set(); $$('[id]', c).forEach((e) => (ids.has(e.id) ? e.removeAttribute('id') : ids.add(e.id))); $$('h3', c).forEach((h) => { const n = document.createElement('h4'); n.innerHTML = h.innerHTML; h.replaceWith(n); }); return clean(c).innerHTML.trim(); };
+/* EKEY: ô lưu cũ, chỉ còn đọc một lần để chuyển sang tiến độ */
 /* ảnh có sẵn trong note chỉ lưu số thứ tự, khỏi lưu lại cả ảnh */
 const srcs = (h) => [...h.matchAll(/src="(data:[^"]+)"/g)].map((m) => m[1]);
 const pack = (k) => { const o = srcs(ORG[k]); return EDT[k].replace(/src="(data:[^"]+)"/g, (m, u) => { const n = o.indexOf(u); return n < 0 ? m : `src="org:${n}"`; }); };
-const store = () => { try { localStorage.setItem(EKEY, JSON.stringify(Object.fromEntries(Object.keys(EDT).map((k) => [k, pack(k)])))); return true; } catch { return false; } };
+const store = () => persist() !== false; // một bản duy nhất, nằm trong tiến độ (ui/real.js)
 const keep1 = (id, i, h) => { const k = key(id, i); if (!(k in ORG)) ORG[k] = rawOf(id, i); if (h === ORG[k]) delete EDT[k]; else EDT[k] = h; putBody(id, i, h); LS(id)[i].w = plain(h.replace(/<svg.*?<\/svg>|<annotation.*?<\/annotation>/gs, ' ')).split(' ').length; };
 try { Object.entries(JSON.parse(localStorage.getItem(EKEY) || '{}')).forEach(([k, h]) => { const [id, i] = k.split(':'); if (!LS(id)[i]) return; const o = srcs(ORG[k] || rawOf(id, +i)), d = document.createElement('template'); d.innerHTML = h.replace(/src="org:(\d+)"/g, (_, n) => `src="${o[n] || ''}"`); clean(d.content); keep1(id, +i, d.innerHTML); }); } catch {}
 

@@ -15,7 +15,7 @@ const RV = 75, MO = 40, LT = 5; // ngày trước kỳ thi: bắt đầu ôn, b�
 /* khung giờ người dùng chọn: từ, tới, giờ bắt đầu ưa thích */
 const WIN = { s: ['Sáng', 420, 690, 480], t: ['Trưa', 690, 810, 705], c: ['Chiều', 810, 1080, 840], o: ['Tối', 1080, 1380, 1200] };
 const nowM = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
-const P = { exam: '2027-08-12', ex: null, min: [60, 60, 60, 60, 60, 60, 60], win: ['o'], sub: [0, 1, 2, 3, 4, 5], today: iso(new Date()), now: nowM(), ev: [], cals: [], off: {}, sync: null, dn: {}, td: {}, tt: {}, extra: null, miss: null };
+const P = { exam: '2027-08-12', ex: null, min: [60, 60, 60, 60, 60, 60, 60], win: ['o'], sub: [0, 1, 2, 3, 4, 5], today: iso(new Date()), now: nowM(), ev: [], cals: [], off: {}, sync: null, dn: {}, td: {}, tt: {}, extra: null };
 /* đổi sự kiện Google Calendar sang dạng gọn; sự kiện qua đêm được cắt theo ngày */
 const fromG = (e, cal) => { const all = !!e.start.date, free = e.transparency === 'transparent' || e.availability === 'AVAILABILITY_FREE', base = { id: e.id, t: e.summary || 'Bận', free, cal, ds: /\bLM\s*\d/i.test(e.description || '') ? e.description : '', u: /^https:\/\//.test(e.htmlLink || '') ? e.htmlLink : '' };
   if (all) { const o = []; for (let d = e.start.date, n = 0; d < (e.end.date || addD(d, 1)) && n < 60; d = addD(d, 1), n++) o.push({ ...base, d, all: 1, a: '00:00', b: '24:00' }); return o; }
@@ -26,7 +26,7 @@ const setEv = (L, at) => { P.all = L; P.ev = L.filter((e) => !P.off[e.cal]); con
 const QD = {}; // số câu đã làm của từng bài
 /* đọc tên sự kiện: "Lớp CFA: AA LM4", "CFA L3 Derivatives LM 2" */
 const SN = [/\bAA\b|asset alloc/i, /\bPC\b|portfolio construction/i, /\bPM\b|pathway/i, /\bDER\b|derivat|options|swaps|currency/i, /\bPERF\b|performance/i, /\bETH\b|ethic|đạo đức/i];
-const isEx = (e) => /\bcfa\b/i.test(e.t) && /\bexam\b|(^|\s)thi(\s|$)/i.test(e.t) && !/mock|thử/i.test(e.t);
+const isEx = (e) => /\bcfa\b/i.test(e.t) && /\bexam\b|(^|\s)thi(\s|$)/i.test(e.t) && !/mock|thử|đăng ký|registration|deadline|lệ phí/i.test(e.t);
 const isCls = (e) => /\bcfa\b/i.test(e.t) && !isEx(e) && /lớp|class|buổi|học|lecture|level|\bLM\b/i.test(e.t);
 const taught = (e) => { if (P.tt[e.id]) return P.tt[e.id]; if (!isCls(e)) return []; const x = `${e.t} ${e.ds || ''}`, s = SN.findIndex((r) => r.test(x)), n = (x.match(/\bLM\s*(\d+)/i) || [])[1], l = s >= 0 && n && LM.find((y) => y.s === s && y.n === +n); return l ? [l.id] : []; };
 const phase = (d) => { const n = gap(d, P.exam); return n < 0 ? 'x' : n === 0 ? 'e' : n <= MO ? 'm' : n <= RV ? 'r' : 'l'; };
@@ -94,7 +94,7 @@ function build(cv) {
   return { out, log, fin, last: over ? null : last, cov, short, over, need, learnEnd, revA, revB, mocA };
 }
 let PLC = null;
-const PL = () => { if (!PLC) { P.now = P.sim ? 420 : nowM(); PLC = build(); } return PLC; };
+const PL = () => { if (!PLC) { P.now = nowM(); PLC = build(); } return PLC; };
 /* "Học tiếp" luôn là bài đọc gần nhất trong lịch, để Tổng quan và Lịch học không nói hai việc khác nhau */
 { const n0 = next; next = () => { const o = PL().out; for (const d of Object.keys(o).sort()) { const t = d >= P.today && o[d].items.find((x) => x.k === 'read'); if (t) return ML[t.id]; } return n0(); }; }
 { const d1 = draw; draw = (en, c) => { PLC = null; d1(en, c); if (st.view === 'cal' && !en) document.body.classList.remove('ent');
@@ -109,7 +109,7 @@ const PN = { l: 'Học', r: 'Ôn tập', m: 'Mock' };
 const DN = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
 const dayN = (d) => (d === P.today ? 'Hôm nay' : d === addD(P.today, 1) ? 'Ngày mai' : `${DN[dow(d)]} ${dm(d)}`);
 const task = (t, i, d, done) => { const [a, b] = tname(t); return `<div class="tk1 ${done ? 'isd' : ''}">${d === P.today ? `<button class="tick" data-a="tkd:${done ? 1 : 0}:${i}" aria-label="${done ? 'Bỏ đánh dấu' : 'Đánh dấu xong'}" aria-pressed="${!!done}">${done ? ic('ok') : ''}</button>` : `<i class="ti1">${ic(ticon[t.k])}</i>`}<button data-a="${tgo(t)}"><b>${a}</b><small>${esc(b || '')}</small></button><em class="n">${t.m}′</em></div>`; };
-const dayBody = (d) => { const o = PL().out[d], ph = phase(d), E = evs(d); if (ph === 'e') return `<p class="exd">${ic('flag')}Ngày thi${P.ex ? `, ${P.ex.a}` : ''}</p>`; if (d < P.today) return `<p class="mu off">${P.sk && P.sk[d] ? 'Lỡ buổi này' : 'Ngày đã qua'}</p>`; const D0 = (o && o.done) || []; return o && (o.items.length || D0.length) ? `<div class="ses p-${ph}"><header><b class="n">${o.s != null ? `${hm(o.s)} tới ${hm(o.s + o.m)}` : ''}</b><span class="n">${o.items.length ? `${o.m} phút` : 'Đã xong'}</span></header>${D0.map((t, i) => task(t, i, d, 1)).join('')}${o.items.map((t, i) => task(t, i, d)).join('')}</div>` : `<p class="mu off">${o && o.cls ? 'Hôm đó học ở lớp, nghỉ tự học.' : o && o.none ? 'Kín lịch, buổi này dồn sang ngày sau.' : 'Ngày nghỉ.'}</p>`; };
+const dayBody = (d) => { const o = PL().out[d], ph = phase(d), E = evs(d); if (ph === 'e') return `<p class="exd">${ic('flag')}Ngày thi${P.ex ? `, ${P.ex.a}` : ''}</p>`; if (d < P.today) return `<p class="mu off">Ngày đã qua</p>`; const D0 = (o && o.done) || []; return o && (o.items.length || D0.length) ? `<div class="ses p-${ph}"><header><b class="n">${o.s != null ? `${hm(o.s)} tới ${hm(o.s + o.m)}` : ''}</b><span class="n">${o.items.length ? `${o.m} phút` : 'Đã xong'}</span></header>${D0.map((t, i) => task(t, i, d, 1)).join('')}${o.items.map((t, i) => task(t, i, d)).join('')}</div>` : `<p class="mu off">${o && o.cls ? 'Hôm đó học ở lớp, nghỉ tự học.' : o && o.none ? 'Kín lịch, buổi này dồn sang ngày sau.' : 'Ngày nghỉ.'}</p>`; };
 /* lưới giờ cả ngày: việc riêng lấy từ Google Calendar, buổi học do app xếp vào chỗ trống */
 const H0 = 420, H1 = 1440, py = (m) => `${(((Math.min(H1, Math.max(H0, m)) - H0) / (H1 - H0)) * 100).toFixed(3)}%`; // khung cố định 7:00 tới 24:00
 /* đo chỗ còn lại của màn hình một lần, chia đều cho 17 giờ, rồi mới ghi cỡ chữ từng khối */
@@ -124,7 +124,6 @@ const grid = (D7) => `<div class="tgs" style="--n:${D7.length}" aria-label="Lị
 const syncB = () => `<p class="syn1 ${P.err ? 'bad' : ''}"><i></i><span>${P.err ? esc(P.err) : P.sync ? `${P.chg ? 'Lịch vừa đổi, đã xếp lại lúc' : 'Google Calendar, cập nhật'} ${new Date(P.sync).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', ...(iso(new Date(P.sync)) !== P.today && { day: 'numeric', month: 'numeric' }) })}` : 'Chưa nối Google Calendar'}</span></p>`;
 /* lớp gần nhất đã học mà chưa biết dạy bài nào: hỏi một lần */
 const askC = () => { const e = P.ev.filter((x) => isCls(x) && (x.d < P.today || (x.d === P.today && mh(x.b) <= P.now)) && !taught(x).length && !P.tt[x.id]).sort((a, b) => (a.d > b.d ? -1 : 1))[0]; return e ? `<section class="msb q1">${ic('cal')}<div><b>Lớp CFA ${dayN(e.d).toLowerCase()} dạy bài nào?</b><p>Chọn để lịch không bắt bạn đọc lại bài đã học ở lớp.</p><div class="rw"><button class="pr" data-a="evd:${esc(e.id)}:${e.d}">Chọn bài</button><button class="gh" data-a="tts:${esc(e.id)}">Bỏ qua</button></div></div></section>` : ''; };
-const missB = () => { const m = P.miss; if (!m) return ''; const f = PL().last, add = Math.max(5, Math.ceil(m.m / 4 / 5) * 5); return `<section class="msb" role="status">${ic('bell')}<div><b>Bạn lỡ ${m.n > 1 ? `${m.n} buổi` : `buổi ${dayN(m.d).toLowerCase()}`}, ${m.m} phút</b><p>${PN[m.p]} là giai đoạn đang chạy nên chỉ các buổi trong giai đoạn này được xếp lại. Ôn tập và Mock giữ nguyên ngày.</p><div class="rw"><button class="pr" data-a="mscat:${add}">Học bù: +${add} phút trong 4 ngày</button><button class="gh" data-a="msshift">Dời lịch${f ? `, học xong ${dm(f)}` : ''}</button></div></div></section>`; };
 const routeB = () => { const r = PL(), A0 = P.t0 || (P.t0 = P.today), W = [gap(A0, r.revA), RV - MO, MO], n = gap(P.today, P.exam), ph = phase(P.today); return `<section class="rt1" aria-label="Lộ trình tới ngày thi"><div class="rtb">${[['l', 'Học', A0, r.learnEnd], ['r', 'Ôn tập', r.revA, r.revB], ['m', 'Mock', r.mocA, addD(P.exam, -1)]].map(([k, t, a, b], i) => `<div class="p-${k} ${ph === k ? 'on' : ''}" style="flex:${Math.max(W[i], 26)}"><i>${ph === k && k === 'l' ? `<u style="transform:scaleX(${Math.max(0.01, gap(A0, P.today) / W[0])})"></u>` : ''}</i><b>${t}</b><small class="n">${dm(a)}<span> tới ${dm(b)}</span></small></div>`).join('')}<div class="ex1">${ic('flag')}<b>Thi</b><small class="n">${dm(P.exam)}</small></div></div></section>`; };
 /* số phút nhỏ nhất mỗi ngày để kịp: thử thẳng bằng chính bộ xếp lịch, không ước lượng */
 const enough = (full) => { const m0 = P.min, x0 = P.extra; P.extra = null; let r = null; for (let m = Math.max(...m0) + 5; m <= 240; m += 5) { P.min = m0.map((x) => (x ? m : 0)); const b = build(); if (!b.over && (!full || b.cov === 1)) { r = m; break; } } P.min = m0; P.extra = x0; return r; };
@@ -135,7 +134,7 @@ VIEW.cal = () => { const a = wkA(), D7 = Array.from({ length: 7 }, (_, i) => add
   const strip = `<div class="wks">${D7.map((d) => { const o = r.out[d]; return `<button data-a="cd:${d}" class="${d === st.cd ? 'on' : ''} ${d < P.today ? 'ps' : ''}" aria-label="${dayN(d)}"><small>${DOW[dow(d)]}</small><b class="n">${+d.slice(8)}</b><i class="${o && o.items.length ? 'p-' + phase(d) : evs(d).some(isCls) ? 'cl' : ''}"></i></button>`; }).join('')}</div>`;
   const side = `<section class="agd"><h3>${dayN(st.cd)}</h3>${dayBody(st.cd)}</section>`, whyb = lg.length ? `<section class="why1"><h3>Lịch tuần này đã tự chỉnh</h3><ul class="lg1">${lg.map(([d, t]) => `<li><b class="n">${DOW[dow(d)]} ${dm(d)}</b><span>${esc(t)}</span></li>`).join('')}</ul></section>` : '';
   const fin = `<section class="cd"><h3>Dự kiến xong từng LM</h3><ul class="lg1 fnl">${Object.entries(r.fin).sort((x, y) => (x[1] < y[1] ? -1 : 1)).slice(0, st.fna ? 99 : 6).map(([id, d]) => `<li><b class="n">${dm(d)}</b><button data-a="pl:${id}">${SUB[ML[id].s].k} LM${ML[id].n}. ${esc(ML[id].t)}</button></li>`).join('')}</ul>${Object.keys(r.fin).length > 6 ? `<button class="lnk" data-a="fna">${st.fna ? 'Thu gọn' : `Xem cả ${Object.keys(r.fin).length} LM`}</button>` : ''}</section>`;
-  return page('Lịch học', `${missB()}${askC()}${W ? `<div class="cd wkc">${nav}<div class="cgr">${grid(D7)}<aside class="scr2">${side}${whyb}</aside></div></div><div class="cl3">${routeB()}${statB()}</div>` : `${nav}${strip}${grid([st.cd])}${side}${whyb}<div class="cl3">${routeB()}${statB()}</div>`}${fin}`, 'clp'); };
+  return page('Lịch học', `${askC()}${W ? `<div class="cd wkc">${nav}<div class="cgr">${grid(D7)}<aside class="scr2">${side}${whyb}</aside></div></div><div class="cl3">${routeB()}${statB()}</div>` : `${nav}${strip}${grid([st.cd])}${side}${whyb}<div class="cl3">${routeB()}${statB()}</div>`}${fin}`, 'clp'); };
 
 /* ---------- ba câu hỏi lần đầu, cũng là phần cài đặt ---------- */
 const MIN5 = [[30, '30 phút'], [60, '1 giờ'], [90, '1 giờ 30'], [120, '2 giờ'], [180, '3 giờ']];
@@ -162,8 +161,6 @@ const evF = (id, d) => { const e = P.ev.find((x) => x.id === id && x.d === d), c
 Object.assign(A, {
   wk: (n) => { st.wk = +n ? (st.wk || 0) + +n : 0; st.cd = null; draw(0); }, cd: (d) => { st.cd = d; draw(0); }, fna: () => { st.fna = !st.fna; draw(0); },
   tkd: (done, i) => { const o = PL().out[P.today]; +done ? doT(o.done[i], 0) : doT(o.items[i], 1); draw(0); },
-  skip: () => { const o = PL().out[P.today] || { items: [], m: 0 }, m = o.items.reduce((t, x) => t + x.m, 0), p = P.miss; (P.sk = P.sk || {})[P.today] = 1; if (m) P.miss = { d: P.today, m: m + (p ? p.m : 0), n: p ? p.n + 1 : 1, p: phase(P.today) }; P.today = addD(P.today, 1); P.sim = 1; st.cd = P.today; draw(1); },
-  mscat: (m) => { P.extra = { a: P.today, b: addD(P.today, 3), m: +m }; P.miss = null; draw(0); }, msshift: () => { P.miss = null; draw(0); },
   setm: (m) => { P.min = P.min.map((x) => (x ? +m : 0)); draw(0); },
   cset: () => sheet(setS()), csave: () => { shutD(); draw(0); save1(); }, mkplan: () => { st.wk = 0; st.cd = P.today; A.go('cal'); save1(); },
   ssu: (i) => { i = +i; const on = P.sub.includes(i); if (on && P.sub.length < 2) return; P.sub = on ? P.sub.filter((x) => x !== i) : [...P.sub, i].sort(); PLC = null; reS(); },

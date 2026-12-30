@@ -136,7 +136,7 @@ function persist() {
     if (!same(PG.run, v)) { PG.run = v; ch = true; }
   } else if (PG.run && PG.run.v === 2) { delete PG.run; ch = true; }
   RB.app.sess = S && st.view === 'q' ? { mock: null } : null;
-  if (ch) RB.save();
+  return !ch || RB.save();
 }
 function record(q, c, sure) {
   if (!c || !q.a) return;
@@ -207,6 +207,7 @@ window.L3start = () => {
   hydrate();
   window.applyCal(D.CAL);
   live = true;
+  if (persist() !== false) localStorage.removeItem(EKEY);
   /* Vừa nhận tiến độ từ máy khác: luôn nạp lại ngay, kể cả khi không vẽ lại. Nếu không,
      lần ghi sau sẽ tưởng những bài máy kia vừa đọc hay sửa là đã bị xóa ở máy này. */
   RB.app.redraw = () => {

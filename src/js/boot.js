@@ -1,6 +1,6 @@
 // Chạy đầu tiên trên điện thoại và khi sửa mã: nạp dữ liệu, rồi mới mở app (ui.js).
 // Bản một file cho máy tính không dùng file này, vì dữ liệu đã nằm sẵn trong file.
-import { NEWDATA, cloudOn, finishGoogle, login } from './cloud.js';
+import { cloudOn, finishGoogle, login } from './cloud.js';
 import { kv, put } from './db.js';
 import { toast } from './dom.js';
 import { switchUser } from './login.js';
@@ -9,33 +9,8 @@ import { welcome } from './welcome.js';
 window.PHONE = true;
 const DEV = !!import.meta.hot; // chỉ đúng khi chạy "npm run dev"
 
-/* ---------- nạp file dữ liệu người dùng chọn ---------- */
-const say = (t) => {
-  const m = document.getElementById('msg');
-  if (m) m.textContent = t;
-};
 // Note chiếm 2/3 dung lượng nên cất riêng: mở app chỉ đọc phần câu hỏi, note đọc sau khi Home đã hiện
 const split = ({ BODIES, ...data }) => ({ data, bodies: BODIES });
-window.loadData = async (f) => {
-  if (!f) return;
-  say('Đang nạp dữ liệu…');
-  try {
-    const o = JSON.parse(await f.text());
-    if (o.kind !== 'l3study' || !o.SETS) throw 0;
-    const { progress, ...data } = o;
-    await put({ ...split(data), ...(progress && { incoming: progress }) });
-    localStorage.setItem(NEWDATA, '1');
-    if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
-    location.reload();
-  } catch (e) {
-    const t =
-      e && e.name === 'QuotaExceededError'
-        ? 'Máy không đủ chỗ trống để lưu dữ liệu.'
-        : 'File không đúng. Hãy chọn l3-study-data.json tạo từ app trên máy tính.';
-    say(t);
-    if (!document.getElementById('msg')) alert(t);
-  }
-};
 
 /* ---------- cập nhật bản mới, chỉ trên link thật ---------- */
 function serviceWorker() {
