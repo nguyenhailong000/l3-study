@@ -9,6 +9,8 @@ const isEx = new Function(`${src.match(/^const isEx = [\s\S]*?;$/m)[0]} return i
 test('chỉ sự kiện thi thật mới được coi là ngày thi', () => {
   assert(isEx({ t: 'CFA Level III exam' }));
   assert(isEx({ t: 'Thi CFA L3' }));
+  assert(isEx({ t: 'CFA Level III exam, registration confirmed' }));
+  assert(isEx({ t: 'Thi CFA L3 (đã đăng ký)' }));
   for (const t of ['Đăng ký thi CFA', 'CFA exam registration', 'CFA mock exam', 'Lệ phí thi CFA'])
     assert(!isEx({ t }), t);
 });

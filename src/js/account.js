@@ -2,7 +2,6 @@
 import { apply } from './backup.js';
 import {
   MEMO,
-  NEWDATA,
   NOTINVITED,
   cloudOn,
   downloadContent,
@@ -100,7 +99,6 @@ export const syncNow = () =>
       await notesReady;
       await receive(study);
       if (study.host === login().id) await send(study.at);
-      else localStorage.removeItem(NEWDATA); // người được mời chỉ đọc
       last = Date.now();
       show('');
     } catch (e) {
@@ -144,7 +142,6 @@ async function receive(study) {
   await put({ data, bodies, notes: null, info: null });
   for (const n of data.NOTES) setNote(n, bodies[n.id]);
   remember({ content: at, sig: undefined });
-  localStorage.removeItem(NEWDATA);
   reloadLater = true; // câu hỏi và danh sách bài được dựng lúc mở app
   if (!app.sess) location.reload();
 }
@@ -152,15 +149,13 @@ async function receive(study) {
 /* Máy này có bản mới, hoặc tài khoản chưa có gì: tự gửi lên. Không đổi gì thì không gửi. */
 let looked = false;
 async function send(at) {
-  const fresh = !!localStorage.getItem(NEWDATA);
-  if (app.sess || !isSecureContext || (at && !fresh && (looked || !OWN))) return;
+  if (app.sess || !isSecureContext || (at && (looked || !OWN))) return;
   const sig = await fingerprint();
   const m = memo();
-  if (!at || (sig !== m.sig && (fresh || m.sig))) {
+  if (!at || (sig !== m.sig && m.sig)) {
     show('Đang gửi câu hỏi và note lên tài khoản…');
     remember({ content: await uploadContent(content()), sig });
   } else remember({ sig });
-  localStorage.removeItem(NEWDATA);
   looked = true;
 }
 

@@ -96,6 +96,11 @@ dlg.addEventListener(
   },
   { passive: false },
 );
+// iOS ngắt cú chạm giữa chừng: trả bảng về chỗ cũ
+dlg.addEventListener('touchcancel', () => {
+  if (dlg.firstElementChild) dlg.firstElementChild.style.transform = '';
+  dy = 0;
+});
 dlg.addEventListener('touchend', () => {
   const s = dlg.firstElementChild;
   if (!s || !dy) return;
