@@ -14,4 +14,5 @@ App học offline, JavaScript modules và CSS thuần, không framework. GitHub 
 
 - Dùng lại hàm có sẵn: `dom.js` ($, esc, page, toast), `icons.js`, `stats.js`, `db.js`. Chuỗi đưa vào HTML phải qua `esc()`.
 - Đo layout (`getBBox`, `getBoundingClientRect`) hết rồi mới ghi style, không xen kẽ. Đó là lý do note từng mở chậm.
+- Sửa `merge.js` thì chạy `npm test`: gộp sai là mất tiến độ. Đổi quyền trong `supabase/setup.sql` thì thử bằng hai tài khoản.
 - `npm run format`, rồi `npm run check` trước khi commit. Thử ở khổ 390 px và 1500 px, cả sáng và tối.

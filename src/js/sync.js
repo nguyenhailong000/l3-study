@@ -1,4 +1,5 @@
 // Đọc note từ thư mục Obsidian (chỉ đọc) và lưu trong trình duyệt.
+import { shareNotes } from './account.js';
 import { kv, put } from './db.js';
 import { esc, toast } from './dom.js';
 import { go } from './router.js';
@@ -168,6 +169,7 @@ export async function sync(files, quiet) {
         (r.missing.length ? ` Thiếu ${r.missing.length} hình: ${r.missing.slice(0, 4).join(', ')}` : ''),
     );
   if (!app.sess && (changed || !quiet)) go(app.cur);
+  if (changed) await shareNotes().catch(() => {});
 }
 
 export async function walk(dir, path, out) {

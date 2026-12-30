@@ -1,10 +1,12 @@
 // Tab Profile: ngày thi, hiển thị, đồng bộ Obsidian, backup.
+import { accountCard, content, wipe, wireAccount } from '../account.js';
 import { merge } from '../backup.js';
+import { login } from '../cloud.js';
 import { kv } from '../db.js';
 import { $, $$, esc, main, page, toast } from '../dom.js';
 import { ic } from '../icons.js';
 import { go } from '../router.js';
-import { BODIES, KEY, NOTES, PHONE, S, SETS, VER, VIG, app, save } from '../state.js';
+import { KEY, PHONE, S, app, save } from '../state.js';
 import { daysLeft, ordered } from '../stats.js';
 import { pick, sync } from '../sync.js';
 import { look } from '../theme.js';
@@ -30,7 +32,7 @@ export async function dataPage() {
     <span class="ib ava">${ic('profile')}</span>
   </div>
   <div class="homeg">
-    <div>
+    <div>${accountCard()}
 <div class="card">
         <h2 style="margin-top:0">Study plan</h2>
         <div class="row">
@@ -56,7 +58,7 @@ export async function dataPage() {
     }</div>
   </div>
   <div>
-<div class="card" ${PHONE ? 'hidden' : ''}><h2 style="margin-top:0">Obsidian notes</h2>
+<div class="card" ${PHONE && !window.showDirectoryPicker ? 'hidden' : ''}><h2 style="margin-top:0">Obsidian notes</h2>
     <p>Chọn thư mục <b>CFA L3</b> trong vault. Sau khi sửa note trong Obsidian, quay lại đây bấm <b>Đồng bộ lại</b>. App chỉ đọc, không sửa gì trong vault. Nếu Chrome hỏi quyền và bạn chọn cho phép mỗi lần truy cập, app sẽ tự cập nhật note mỗi khi mở.</p>
 <p class="sm mut">${info ? `Lần đồng bộ gần nhất: ${new Date(info.at).toLocaleString('vi-VN')} · ${info.n} note` : 'Chưa đồng bộ lần nào: đang dùng bản notes đóng gói sẵn.'}</p>
     <div class="row">${window.showDirectoryPicker ? `${dir ? '<button class="pri" id="again">Đồng bộ lại</button><button id="pick">Đổi thư mục</button>' : '<button class="pri" id="pick">Chọn thư mục vault</button>'}` : ''}<label class="sm">Chọn thư mục (cách 2): <input type="file" id="fold" webkitdirectory></label>
@@ -118,19 +120,24 @@ export async function dataPage() {
       }
     });
   };
-  $('#rst').onclick = () => {
-    if (confirm('Xóa hết tiến độ, câu sai và đánh dấu?')) {
+  $('#rst').onclick = async () => {
+    const all = login() ? ' trên mọi máy đang dùng tài khoản này' : '';
+    if (!confirm(`Xóa hết tiến độ, câu sai và đánh dấu${all}?`)) return;
+    try {
+      await wipe();
       localStorage.removeItem(KEY);
       location.reload();
+    } catch (x) {
+      toast('Chưa xóa gì, vì không xóa được trên tài khoản: ' + x.message);
     }
   };
+  wireAccount(dataPage);
 }
 
 function phoneFile() {
-  const items = SETS.map((s) => ({ ...s, items: s.items.map(({ si, j, ...q }) => q) }));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify({ kind: 'l3study', VER, SETS: items, VIG, NOTES, BODIES, progress: S })], {
+    new Blob([JSON.stringify({ ...content(), progress: S })], {
       type: 'application/json',
     }),
   );

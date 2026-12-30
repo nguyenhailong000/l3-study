@@ -1,6 +1,8 @@
 // Chạy đầu tiên trên điện thoại và khi sửa mã: nạp dữ liệu, rồi mới mở app (main.js).
 // Bản một file cho máy tính không dùng file này, vì dữ liệu đã nằm sẵn trong file.
+import { MEMO, cloudOn, downloadContent, login, readRow } from './cloud.js';
 import { kv, put } from './db.js';
+import { loginForm, wireLogin } from './login.js';
 
 window.PHONE = true;
 const DEV = !!import.meta.hot; // chỉ đúng khi chạy "npm run dev"
@@ -52,6 +54,20 @@ function serviceWorker() {
     .catch(() => {});
 }
 
+/* ---------- lấy dữ liệu học từ tài khoản ---------- */
+async function fromAccount() {
+  document.getElementById('lmsg').textContent = 'Đang tải dữ liệu học…';
+  const at = (await readRow('content_at'))?.content_at;
+  if (!at)
+    throw new Error(
+      'tài khoản chưa có dữ liệu học. Trên máy đã có dữ liệu, vào Profile bấm "Tải dữ liệu học lên"',
+    );
+  await put(split(await downloadContent(at)));
+  localStorage.setItem(MEMO, JSON.stringify({ id: login().id, content: at }));
+  if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
+  location.reload();
+}
+
 /* ---------- màn hình khi chưa có dữ liệu ---------- */
 function firstRun() {
   const inst = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
@@ -75,12 +91,14 @@ function firstRun() {
     }
     <div class="card">
       <h2 style="margin-top:0">${inst || DEV ? '' : '2. '}Nạp dữ liệu</h2>
+      ${cloudOn() ? `<p>Đăng nhập để lấy dữ liệu và tiến độ từ tài khoản.</p>${loginForm}<p>Hoặc nạp từ file:</p>` : ''}
       <p>Trên máy tính: mở app, vào tab <b>Profile</b>, bấm <b>Tạo file cho điện thoại</b>. Chuyển file <b>l3-study-data.json</b> sang điện thoại, rồi chọn ở đây.</p>
       <input type="file" id="first" accept=".json,application/json">
       <p id="msg" class="sm mut"></p>
     </div>
   </div>`;
   document.getElementById('first').onchange = (e) => window.loadData(e.target.files[0]);
+  if (cloudOn()) wireLogin(fromAccount);
 }
 
 /* ---------- khởi động ---------- */

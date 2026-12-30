@@ -1,4 +1,5 @@
 // Điểm khởi động: phím tắt, rồi mở trang Home.
+import { startSync, syncNow } from './account.js';
 import { merge } from './backup.js';
 import { kv } from './db.js';
 import { $ } from './dom.js';
@@ -71,4 +72,5 @@ notesReady
   .catch(() => {});
 
 // Mở Console và gõ L3 để xem dữ liệu, ví dụ L3.S là tiến độ, L3.go('test') để mở tab Test.
-window.L3 = { S, Q, SETS, BODIES, go, look, draw, quick, merge, wrongList, ordered, app };
+window.L3 = { S, Q, SETS, BODIES, go, look, draw, quick, merge, wrongList, ordered, app, syncNow };
+startSync();

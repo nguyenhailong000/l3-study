@@ -56,11 +56,18 @@ if (fs.existsSync(DATA)) {
   const { SETS, VIG, BODIES } = JSON.parse(fs.readFileSync(DATA, 'utf8'));
   visit([SETS, VIG, BODIES]);
 }
+// Khóa "secret" hoặc "service_role" bỏ qua mọi quy tắc quyền, nên không được lên repo
+const secret = (t) =>
+  /sb_secret_\w{10}/.test(t) ||
+  (t.match(/eyJ[\w-]+\.eyJ[\w-]+/g) || []).some((k) =>
+    Buffer.from(k.split('.')[1], 'base64url').includes('service_role'),
+  );
 for (const f of list) {
   if (/^private\/(?!README\.md$)|\.(pdf|epub|zip|docx?)$/i.test(f))
     bad.push(`${f}: loại file không được đưa lên`);
   if (/\.(png|woff2|jpe?g|webp)$/i.test(f)) continue;
   const text = commit ? git('show', `:${f}`) : fs.readFileSync(f, 'utf8');
+  if (secret(text)) bad.push(`${f}: có khóa bí mật của Supabase`);
   if (/"kind"\s*:\s*"l3study"/.test(text)) bad.push(`${f}: là file dữ liệu`);
   const flat = text.replace(/\s+/g, ' ');
   for (const s of pieces)

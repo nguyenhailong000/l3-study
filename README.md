@@ -31,6 +31,7 @@ npm run dev
 | Trang note, biểu đồ | `src/js/figures.js`, `src/css/notes.css` |
 | Chữ và bố cục từng tab | `src/js/pages/` (home, test, topics, progress, profile…) |
 | Chuyển động | `src/css/motion.css` |
+| Đăng nhập, đồng bộ | `src/js/account.js`, `cloud.js`, `merge.js`; địa chỉ Supabase ở `config.js`; quyền ở `supabase/setup.sql` |
 | Đọc và lưu dữ liệu trên máy | `src/js/boot.js`, `src/js/db.js`, `src/js/state.js` |
 
 Không đổi `KEY` và `id` câu hỏi trong `src/js/state.js`: tiến độ đã lưu dựa vào hai thứ này.
@@ -40,6 +41,7 @@ Không đổi `KEY` và `id` câu hỏi trong `src/js/state.js`: tiến độ đ
 | Lệnh | Việc |
 | --- | --- |
 | `npm run dev` | Mở app trên máy, tự cập nhật khi lưu file |
+| `npm test` | Kiểm tra phần gộp tiến độ của hai máy |
 | `npm run check` | Kiểm tra không lọt nội dung đề, cập nhật danh sách file trong `sw.js` |
 | `npm run desktop` | Tạo bản một file cho máy tính: `private/CFA-L3-Study-App.html` |
 | `npm run format` | Xếp lại mã cho gọn |

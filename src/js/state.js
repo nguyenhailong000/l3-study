@@ -3,7 +3,7 @@
 import { kv } from './db.js';
 
 /* màn hình đang mở, phiên làm bài, đồng hồ, kết quả gần nhất */
-export const app = { cur: 'home', sess: null, timer: null, last: null, notes: false };
+export const app = { cur: 'home', sess: null, timer: null, last: null, notes: false, saved: null };
 export const { SETS, VIG, NOTES, VER } = window.DATA;
 export const BODIES = window.DATA.BODIES || {};
 export const PHONE = !!window.PHONE;
@@ -46,6 +46,7 @@ let storeOK = true;
 export const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
+    if (app.saved) app.saved(); // account.js nghe để gửi tiến độ lên mạng
   } catch (e) {
     if (storeOK) {
       storeOK = false;
