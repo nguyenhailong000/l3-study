@@ -71,5 +71,6 @@ export async function switchUser() {
   else localStorage.removeItem(PROGRESS);
   localStorage.removeItem(MEMO);
   localStorage.removeItem(NEWDATA);
+  localStorage.removeItem('l3-note-edits-mau'); // bản sửa note của ui/edit.js, kẻo lẫn sang người sau
   return true;
 }
