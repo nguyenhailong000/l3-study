@@ -44,7 +44,6 @@ const html = page
   .replace(
     /<script type="module"[^>]*><\/script>/,
     () =>
-      tag(read('vendor/markdown-it.min.js')) +
       tag(read('vendor/katex.min.js')) +
       tag('window.DATA=' + JSON.stringify(clean).replace(/<\//g, '<\\/')) +
       ['titles', 'core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real', 'motion']

@@ -156,18 +156,13 @@ const mockBack = () =>
 /* ---------- hồ sơ: tài khoản ---------- */
 const accountRows = (row) => {
   const u = RB.cloud && RB.login();
-  // chỉ Chrome, Edge trên máy tính cho chọn thư mục
-  const vault = window.showDirectoryPicker
-    ? `<h3 class="gt">Note</h3><section class="cd set">${row('book', 'Note Obsidian', 'Chọn hoặc đọc lại thư mục', 'vault')}</section>`
-    : '';
-  if (!u) return vault;
-  return `${vault}<h3 class="gt">Tài khoản</h3><section class="cd set">${row('user', 'Google', u.google ? 'Đã kết nối' : 'Chưa kết nối', u.google ? '' : 'gcon')}${row('redo', 'Đồng bộ', `<span id="sst">${esc(RB.syncState())}</span>`, 'syncnow')}<button class="sr red" data-a="signout">${ic('out')}<span>Đăng xuất</span></button></section>`;
+  if (!u) return '';
+  return `<h3 class="gt">Tài khoản</h3><section class="cd set">${row('user', 'Google', u.google ? 'Đã kết nối' : 'Chưa kết nối', u.google ? '' : 'gcon')}${row('redo', 'Đồng bộ', `<span id="sst">${esc(RB.syncState())}</span>`, 'syncnow')}<button class="sr red" data-a="signout">${ic('out')}<span>Đăng xuất</span></button></section>`;
 };
 Object.assign(A, {
   gcon: () => RB.google(),
   syncnow: () => RB.syncNow(),
   signout: () => RB.logout(),
-  vault: () => RB.vault(),
 });
 
 /* Lịch Google của riêng người đăng nhập (bảng calendar), không nằm trong dữ liệu học dùng chung */

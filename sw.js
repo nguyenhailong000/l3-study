@@ -53,7 +53,6 @@ const FILES = [
   'src/ui/titles.js',
   'src/ui/views.js',
   'vendor/katex.min.js',
-  'vendor/markdown-it.min.js',
 ];
 
 const get = (u) => fetch(new Request(u, { cache: 'no-cache' }));

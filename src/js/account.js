@@ -163,11 +163,6 @@ async function send(at) {
   localStorage.removeItem(NEWDATA);
   looked = true;
 }
-/* Vừa đọc note mới từ Obsidian */
-export function shareNotes() {
-  localStorage.setItem(NEWDATA, '1');
-  return syncNow();
-}
 
 /* ---------- khi nào đồng bộ ---------- */
 let timer = 0;
