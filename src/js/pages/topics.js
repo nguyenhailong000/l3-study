@@ -1,6 +1,6 @@
 // Tab Topics và trang của từng topic.
 import { $, $$, esc, main, page, toast } from '../dom.js';
-import { I, TOP, ic, tile } from '../icons.js';
+import { TOP, chev, ic, tile } from '../icons.js';
 import { start } from './exam.js';
 import { wire } from './progress.js';
 import { NOTES, S, SETS, SUB } from '../state.js';
@@ -22,7 +22,7 @@ export function topics() {
   </div>
   <div class="sm mut" style="margin-top:4px">${ld}/${lm.length} LM đã học${t.d ? ' · đúng ' + pct(t.ok, t.d) : ''}</div>
   </div>
-  <span class="n">${ic('bank')} ${t.n}</span><svg class="ic chev" viewBox="0 0 24 24">${I.right}</svg>
+  <span class="n">${ic('bank')} ${t.n}</span>${chev}
   </div>`;
   }).join('')}</div>`);
 }
@@ -33,7 +33,6 @@ export function bank(i) {
   const rds = [...new Set(s.items.map((q) => q.rd))].sort(
     (a, b) => parseFloat(a.replace('P', '')) - parseFloat(b.replace('P', '')),
   );
-  const chev = `<svg class="ic chev" viewBox="0 0 24 24">${I.right}</svg>`;
   page(`<div class="top">
     <button class="ib" data-go="topics" aria-label="Quay lại">${ic('left')}</button>
     <h1 class="grow" style="font-size:1.35em">${SUB[i][1]}</h1>

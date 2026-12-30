@@ -13,8 +13,8 @@ export function search() {
     <input id="kw" style="width:100%" placeholder="Ví dụ: immunization, soft dollar, roll yield">
   </div>
   <div id="out" style="margin-top:14px"></div>`);
-  $('#kw').oninput = () => {
-    const k = $('#kw').value.trim().toLowerCase();
+  const run = () => {
+    const k = (search.kw = $('#kw').value).trim().toLowerCase();
     if (k.length < 3) {
       $('#out').innerHTML = '';
       return;
@@ -23,5 +23,10 @@ export function search() {
     $('#out').innerHTML = `<div class="card">${L.length} câu${listTable(L.slice(0, 200))}</div>`;
     wireList(L, 'Kết quả tìm: ' + k, {});
   };
+  $('#kw').oninput = run;
+  if (search.kw) {
+    $('#kw').value = search.kw; // quay lại từ một câu hỏi: giữ kết quả đang xem
+    run();
+  }
   $('#kw').focus();
 }

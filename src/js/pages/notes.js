@@ -9,17 +9,16 @@ import { NB, NOTES, S, SUB, SUBN, save } from '../state.js';
 import { LMQ } from '../stats.js';
 
 export function notesPage(id) {
-  const have = NOTES.filter((n) => true);
   if (!id || !NB[id]) id = S.lastNote && NB[S.lastNote] ? S.lastNote : 'AA1';
   S.lastNote = id;
   save();
   const n = NB[id],
     code = n.code;
   const codes = [...SUB];
-  if (have.some((x) => !SUBN[x.code])) codes.push(['OTHER', 'Ghi chú khác']);
-  const list = have
-    .filter((x) => x.code === code)
-    .sort((a, b) => a.lm - b.lm || a.title.localeCompare(b.title));
+  if (NOTES.some((x) => !SUBN[x.code])) codes.push(['OTHER', 'Ghi chú khác']);
+  const list = NOTES.filter((x) => x.code === code).sort(
+    (a, b) => a.lm - b.lm || a.title.localeCompare(b.title),
+  );
   const rel = LMQ[id] || [];
   main.innerHTML = `<div class="npage">
     <aside class="nside">
@@ -36,16 +35,17 @@ export function notesPage(id) {
   </div>`;
   $('#nmore').onclick = () => main.querySelector('.nside').classList.toggle('open');
   $('#sub').onchange = (e) => {
-    const f = have.filter((x) => x.code === e.target.value).sort((a, b) => a.lm - b.lm)[0];
+    const f = NOTES.filter((x) => x.code === e.target.value).sort((a, b) => a.lm - b.lm)[0];
     if (f) go('note:' + f.id);
   };
-  fill($('#nb'), id);
+  const upTo = fill($('#nb'), id);
   const hs = [...$$('#nb h3[id]')];
   $('#toc').innerHTML = hs.map((h, k) => `<a class="toc" data-h="${k}">${esc(h.textContent)}</a>`).join('');
   $$('[data-h]', main).forEach(
     (a) =>
       (a.onclick = () => {
         main.querySelector('.nside').classList.remove('open');
+        upTo(hs[+a.dataset.h]);
         hs[+a.dataset.h].scrollIntoView({
           behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth',
         });

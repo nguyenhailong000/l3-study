@@ -503,3 +503,13 @@ table.st tr:hover td {
     display: none;
   }
 }
+
+/* Danh sách và note dài: trình duyệt chỉ dàn trang phần gần màn hình */
+.lazy,
+.note > .wait {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+}
+.note > .wait {
+  contain-intrinsic-size: auto 120px;
+}

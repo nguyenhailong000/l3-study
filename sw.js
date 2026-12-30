@@ -25,6 +25,7 @@ const FILES = [
   'src/fonts/stix-two-math.woff2',
   'src/js/backup.js',
   'src/js/boot.js',
+  'src/js/db.js',
   'src/js/dom.js',
   'src/js/drawer.js',
   'src/js/figures.js',

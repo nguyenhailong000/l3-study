@@ -1,42 +1,25 @@
 // Chạy đầu tiên trên điện thoại và khi sửa mã: nạp dữ liệu, rồi mới mở app (main.js).
 // Bản một file cho máy tính không dùng file này, vì dữ liệu đã nằm sẵn trong file.
+import { kv, put } from './db.js';
+
 window.PHONE = true;
 const DEV = !!import.meta.hot; // chỉ đúng khi chạy "npm run dev"
-
-/* ---------- bộ nhớ IndexedDB trên máy ---------- */
-const open = () =>
-  new Promise((ok, no) => {
-    const r = indexedDB.open('cfa3app', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('kv');
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => no(r.error);
-  });
-const kv = async (k, v) => {
-  const d = await open();
-  return new Promise((ok, no) => {
-    const t = d.transaction('kv', v === undefined ? 'readonly' : 'readwrite');
-    const s = t.objectStore('kv');
-    const r = v === undefined ? s.get(k) : s.put(v, k);
-    t.oncomplete = () => ok(r.result);
-    t.onerror = t.onabort = () => no(t.error);
-  });
-};
 
 /* ---------- nạp file dữ liệu người dùng chọn ---------- */
 const say = (t) => {
   const m = document.getElementById('msg');
   if (m) m.textContent = t;
 };
+// Note chiếm 2/3 dung lượng nên cất riêng: mở app chỉ đọc phần câu hỏi, note đọc sau khi Home đã hiện
+const split = ({ BODIES, ...data }) => ({ data, bodies: BODIES });
 window.loadData = async (f) => {
   if (!f) return;
   say('Đang nạp dữ liệu…');
   try {
     const o = JSON.parse(await f.text());
     if (o.kind !== 'l3study' || !o.SETS) throw 0;
-    const p = o.progress;
-    delete o.progress;
-    await kv('data', o);
-    if (p) await kv('incoming', p);
+    const { progress, ...data } = o;
+    await put({ ...split(data), ...(progress && { incoming: progress }) });
     if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
     location.reload();
   } catch (e) {
@@ -61,9 +44,11 @@ function serviceWorker() {
   };
   if (sw.controller) sw.addEventListener('controllerchange', reload);
   sw.addEventListener('message', (e) => e.data === 'updated' && reload());
+  // Mỗi lần mở chỉ đi một trong hai đường: có sw.js mới thì nó tự thay cả bộ file (controllerchange),
+  // không thì nhờ bản đang chạy so từng file. Chạy cả hai cùng lúc có thể làm app treo khi mở.
   sw.register('sw.js')
-    .then(() => sw.ready)
-    .then((r) => r.active.postMessage('check'))
+    .then((r) => r.update())
+    .then((r) => r.installing || r.waiting || (r.active && r.active.postMessage('check')))
     .catch(() => {});
 }
 
@@ -99,15 +84,6 @@ function firstRun() {
 }
 
 /* ---------- khởi động ---------- */
-const script = (u) =>
-  new Promise((ok, no) => {
-    const s = document.createElement('script');
-    s.src = u;
-    s.onload = ok;
-    s.onerror = no;
-    document.body.append(s);
-  });
-
 async function run() {
   serviceWorker();
   let data = null;
@@ -116,18 +92,15 @@ async function run() {
     data = await fetch('private/l3-study-data.json')
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
-  if (!data)
-    try {
-      data = await kv('data');
-    } catch (e) {}
+  if (!data) data = await kv('data').catch(() => null);
   if (!data) return firstRun();
+  if (data.BODIES && !DEV) await put(split(data)).catch(() => {}); // dữ liệu nạp từ bản cũ
   window.DATA = data;
-  await Promise.all([script('vendor/markdown-it.min.js'), script('vendor/katex.min.js')]);
   await import('./main.js');
   const p = await kv('incoming');
   if (p) {
     window.mergeIn(p);
-    await kv('incoming', null);
+    await put({ incoming: null });
   }
 }
 run();

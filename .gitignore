@@ -9,3 +9,10 @@ cfa-l3-progress-*.json
 *.pdf
 *.epub
 CFA-L3-Study-App*.html
+
+# Cấu hình và kết quả của công cụ hỗ trợ trên máy (Claude Code, Graphify): chỉ để trên máy
+.claude/
+.mcp.json
+graphify-out/
+.graphify*
+.env*

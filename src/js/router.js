@@ -3,7 +3,7 @@ import { $, $$, main, small } from './dom.js';
 import { closeD } from './drawer.js';
 import { ic } from './icons.js';
 import { home } from './pages/home.js';
-import { mockStart, mocks } from './pages/mocks.js';
+import { mocks } from './pages/mocks.js';
 import { notesPage } from './pages/notes.js';
 import { dataPage } from './pages/profile.js';
 import { progress } from './pages/progress.js';
@@ -12,7 +12,7 @@ import { review } from './pages/review.js';
 import { search } from './pages/search.js';
 import { testPage } from './pages/test.js';
 import { bank, topics } from './pages/topics.js';
-import { PHONE, S, app, save } from './state.js';
+import { PHONE, S, app, notesReady, save } from './state.js';
 import { look } from './theme.js';
 
 const TABS = [
@@ -28,7 +28,6 @@ const TABOF = {
   result: 1,
   test: 1,
   mocks: 1,
-  mock: 1,
   topics: 2,
   topic: 2,
   bank: 2,
@@ -48,7 +47,9 @@ export function head() {
       '<span class="brand">' +
       (PHONE ? 'L3 Study' : 'CFA® Level III · Study') +
       '</span><nav id="nav"><i id="lens"></i>' +
-      TABS.map(([k, v]) => `<a data-go="${k}" role="button">${ic(k)}<span>${v}</span></a>`).join('') +
+      TABS.map(([k, v]) => `<a data-go="${k}" role="button" tabindex="0">${ic(k)}<span>${v}</span></a>`).join(
+        '',
+      ) +
       '</nav><span class="tools"><a data-go="search" title="Tìm câu hỏi">' +
       ic('search') +
       '</a><a data-go="smaller" title="Chữ nhỏ hơn">A−</a><a data-go="bigger" title="Chữ lớn hơn">A+</a><a data-go="dark" title="Sáng / tối">' +
@@ -84,6 +85,10 @@ export function go(v) {
   app.sess = null;
   closeD();
   const [k, a] = v.split(':');
+  if (k.startsWith('note') && !app.notes) {
+    notesReady.then(() => app.cur === v && !app.sess && go(v));
+    return head();
+  }
   main.scrollTop = 0;
   ({
     home,
@@ -94,7 +99,6 @@ export function go(v) {
     topic: () => bank(+a || 0),
     bank: () => bank(+a || 0),
     mocks,
-    mock: () => mockStart(+a),
     notes: () => notesPage(a),
     note: () => notesPage(a),
     review: () => review(a),
@@ -103,6 +107,13 @@ export function go(v) {
   })[k]();
   head();
 }
+
+// Bàn phím: Enter hoặc Space trên một nút tự vẽ thì như bấm vào nó (màn hình làm bài có phím riêng)
+document.addEventListener('keydown', (e) => {
+  if (app.sess || (e.key !== 'Enter' && e.key !== ' ') || !e.target.matches('[role][tabindex]')) return;
+  e.preventDefault();
+  e.target.click();
+});
 
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-go]');

@@ -31,6 +31,7 @@ npm run dev
 | Trang note, biểu đồ | `src/js/figures.js`, `src/css/notes.css` |
 | Chữ và bố cục từng tab | `src/js/pages/` (home, test, topics, progress, profile…) |
 | Chuyển động | `src/css/motion.css` |
+| Đọc và lưu dữ liệu trên máy | `src/js/boot.js`, `src/js/db.js`, `src/js/state.js` |
 
 Không đổi `KEY` và `id` câu hỏi trong `src/js/state.js`: tiến độ đã lưu dựa vào hai thứ này.
 

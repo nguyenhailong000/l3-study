@@ -1,24 +1,23 @@
 // Đọc note từ thư mục Obsidian (chỉ đọc) và lưu trong trình duyệt.
+import { kv, put } from './db.js';
 import { esc, toast } from './dom.js';
 import { go } from './router.js';
-import { BODIES, NB, NOTES, VER, app } from './state.js';
+import { BODIES, NB, NOTES, VER, app, notesReady } from './state.js';
 
-const idb = () =>
+/* Hai thư viện này chỉ cần khi đọc file Obsidian, nên lúc đó mới tải (bản một file đã có sẵn) */
+const script = (u) =>
   new Promise((ok, no) => {
-    const r = indexedDB.open('cfa3app', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('kv');
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => no(r.error);
+    const s = document.createElement('script');
+    s.src = u;
+    s.onload = ok;
+    s.onerror = () => no(new Error('không tải được ' + u));
+    document.body.append(s);
   });
-export const kv = async (k, v) => {
-  const db = await idb();
-  return new Promise((ok, no) => {
-    const t = db.transaction('kv', v === undefined ? 'readonly' : 'readwrite').objectStore('kv');
-    const r = v === undefined ? t.get(k) : t.put(v, k);
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => no(r.error);
-  });
-};
+const libs = () =>
+  Promise.all([
+    window.markdownit || script('vendor/markdown-it.min.js'),
+    window.katex || script('vendor/katex.min.js'),
+  ]);
 function renderMD(src, img) {
   const md = markdownit({ html: true, linkify: false, breaks: false });
   const store = [];
@@ -147,17 +146,19 @@ export function applyNotes(list) {
 }
 
 export async function sync(files, quiet) {
+  await libs();
+  await notesReady;
   const r = await importVault(files);
   if (!r.notes.length) {
     toast('Không thấy file .md nào trong thư mục này.');
     return;
   }
+  // Tự đồng bộ lúc mở app: chỉ vẽ lại trang khi note thật sự đổi, để không nhảy về đầu trang đang đọc
+  const changed = r.notes.some((n) => BODIES[n.id] !== n.html || !NB[n.id] || NB[n.id].title !== n.title);
   applyNotes(r.notes);
   const info = { at: Date.now(), n: r.notes.length, missing: r.missing.length };
   try {
-    await kv('notes', r.notes);
-    info.ver = VER;
-    await kv('info', info);
+    await put({ notes: r.notes, info: { ...info, ver: VER } });
   } catch (e) {
     toast('Đã cập nhật, nhưng trình duyệt không lưu được: lần mở sau phải đồng bộ lại.');
   }
@@ -166,7 +167,7 @@ export async function sync(files, quiet) {
       `Đã đồng bộ ${r.notes.length} note từ Obsidian.` +
         (r.missing.length ? ` Thiếu ${r.missing.length} hình: ${r.missing.slice(0, 4).join(', ')}` : ''),
     );
-  if (!app.sess) go(app.cur);
+  if (!app.sess && (changed || !quiet)) go(app.cur);
 }
 
 export async function walk(dir, path, out) {
@@ -187,7 +188,7 @@ export async function pick(again) {
     } else {
       h = await showDirectoryPicker();
       try {
-        await kv('dir', h);
+        await put({ dir: h });
       } catch (e) {}
     }
     await sync(await walk(h, '', []));

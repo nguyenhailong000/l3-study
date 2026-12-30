@@ -1,8 +1,8 @@
 // Danh sách 4 mock exam.
 import { $$, main, page } from '../dom.js';
 import { ic } from '../icons.js';
-import { render, start } from './exam.js';
-import { MOCKS, S, SETS, app, save } from '../state.js';
+import { start } from './exam.js';
+import { MOCKS, S, SETS, save } from '../state.js';
 import { fmt, pct } from '../stats.js';
 
 function scoreOf(i) {
@@ -58,7 +58,7 @@ export function mocks() {
   );
 }
 
-export function mockStart(i, fresh) {
+function mockStart(i, fresh) {
   const s = SETS[i],
     m = S.mock[i];
   if (fresh || !m) {
@@ -71,7 +71,5 @@ export function mockStart(i, fresh) {
     S.mock[i] = { sec: 0, done: false, pos: 0, pick: {} };
     save();
   }
-  start(s.items, s.name, { mock: i });
-  app.sess.i = S.mock[i].pos || 0;
-  render();
+  start(s.items, s.name, { mock: i, i: S.mock[i].pos || 0 });
 }

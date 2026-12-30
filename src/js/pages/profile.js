@@ -1,11 +1,12 @@
 // Tab Profile: ngày thi, hiển thị, đồng bộ Obsidian, backup.
 import { merge } from '../backup.js';
+import { kv } from '../db.js';
 import { $, $$, esc, main, page, toast } from '../dom.js';
 import { ic } from '../icons.js';
 import { go } from '../router.js';
 import { BODIES, KEY, NOTES, PHONE, S, SETS, VER, VIG, app, save } from '../state.js';
 import { daysLeft, ordered } from '../stats.js';
-import { kv, pick, sync } from '../sync.js';
+import { pick, sync } from '../sync.js';
 import { look } from '../theme.js';
 
 export async function dataPage() {

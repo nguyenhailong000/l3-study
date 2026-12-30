@@ -2,16 +2,18 @@
 import { $ } from './dom.js';
 import { fill } from './figures.js';
 import { go } from './router.js';
+import { app, notesReady } from './state.js';
 import { noteTitle } from './stats.js';
 
 let dnote = null;
 export function openD(l) {
+  if (!app.notes) return void notesReady.then(() => openD(l));
   const [id, sid, title] = l;
   dnote = id;
   $('#drawer').classList.add('on');
   $('#scrim').classList.add('on');
   $('#dt').textContent = noteTitle(id);
-  fill($('#dbody'), id);
+  const upTo = fill($('#dbody'), id);
   $('#dbody').scrollTop = 0;
   if (sid) {
     const box = $('#dbody');
@@ -20,6 +22,7 @@ export function openD(l) {
     if (!t || norm(t.textContent) !== norm(title))
       t = [...box.querySelectorAll('h3,h4')].find((h) => norm(h.textContent) === norm(title)) || t;
     if (t) {
+      upTo(t);
       requestAnimationFrame(() => {
         t.scrollIntoView();
         t.classList.add('flash');

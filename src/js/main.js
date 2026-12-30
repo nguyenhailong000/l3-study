@@ -1,13 +1,14 @@
 // Điểm khởi động: phím tắt, rồi mở trang Home.
 import { merge } from './backup.js';
+import { kv } from './db.js';
 import { $ } from './dom.js';
 import { closeD } from './drawer.js';
 import { choose, submit } from './pages/exam.js';
 import { draw, quick } from './pages/test.js';
 import { go } from './router.js';
-import { BODIES, Q, S, SETS, VER, app, save } from './state.js';
+import { BODIES, Q, S, SETS, VER, app, notesReady, save } from './state.js';
 import { ordered, wrongList } from './stats.js';
-import { applyNotes, kv, sync, walk } from './sync.js';
+import { applyNotes, sync, walk } from './sync.js';
 import { look } from './theme.js';
 
 window.mergeIn = (p) => {
@@ -30,6 +31,7 @@ document.addEventListener('keydown', (e) => {
   if (
     !app.sess ||
     /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) ||
+    (e.key === 'Enter' && e.target.tagName === 'BUTTON') ||
     e.ctrlKey ||
     e.metaKey ||
     $('#drawer').classList.contains('on')
@@ -54,7 +56,8 @@ if (import.meta.hot) {
   if (view) go(view);
   import.meta.hot.on('vite:beforeFullReload', () => sessionStorage.setItem('dev-view', app.cur));
 }
-kv('notes')
+notesReady
+  .then(() => kv('notes'))
   .then(async (n) => {
     const inf = await kv('info');
     if (n && inf && inf.ver === VER) {

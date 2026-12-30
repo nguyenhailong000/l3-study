@@ -11,7 +11,7 @@ export function start(list, title, opt = {}) {
   app.sess = {
     list,
     title,
-    i: 0,
+    i: opt.i || 0,
     fresh: opt.fresh,
     shown: {},
     redo: {},
@@ -19,7 +19,7 @@ export function start(list, title, opt = {}) {
     mock: opt.mock,
     test: opt.test ? { pick: {}, sec: 0, done: false, pos: 0 } : null,
   };
-  if (!opt.fresh && opt.mock == null) {
+  if (!opt.fresh && opt.mock == null && opt.i == null) {
     const k = list.findIndex((q) => res(q) === null);
     if (k > 0) app.sess.i = k;
   }

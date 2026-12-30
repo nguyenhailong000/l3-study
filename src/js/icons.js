@@ -1,6 +1,6 @@
 // Icon, màu của 6 topic và vòng tròn tiến độ.
 
-export const I = {
+const I = {
   test: '<rect x="4" y="3.5" width="16" height="17" rx="4"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.7M12 16.6v.1"/>',
   topics: '<path d="M4 5h4v15H4zM8 5h4v15H8zM13 6.2l3.8-1.1L20.8 19 17 20z"/>',
   progress: '<path d="M5 20v-7M10 20V8M15 20v-9M20 20V4"/>',
@@ -36,6 +36,7 @@ export const I = {
   book: '<path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14v-3"/>',
 };
 export const ic = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+export const chev = `<svg class="ic chev" viewBox="0 0 24 24">${I.right}</svg>`;
 export const TOP = [
   ['pie', '47,111,214', 'Capital market expectations, asset allocation'],
   ['layers', '14,143,166', 'Equity, fixed income, alternatives, private wealth, institutions'],

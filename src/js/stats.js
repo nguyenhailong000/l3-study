@@ -32,7 +32,7 @@ export const noteTitle = (id) => {
   return n ? `${SUBN[n.code] || 'Ghi chú'}${n.lm ? ' · LM' + n.lm : ''}: ${n.title}` : id;
 };
 export const lmOf = (q) => (q.l[0] ? q.l[0][0] : null);
-export let LMQ = {};
+export const LMQ = {};
 Object.values(Q).forEach((q) => {
   const k = lmOf(q);
   if (k && !SETS[q.si].mock) (LMQ[k] = LMQ[k] || []).push(q);
@@ -114,6 +114,5 @@ export function shuffle(a) {
   return a;
 }
 
-const mpts = (q) => (q.a ? 3 : q.p);
 export const fmt = (s) =>
   `${(s / 3600) | 0}:${String(((s / 60) % 60) | 0).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;

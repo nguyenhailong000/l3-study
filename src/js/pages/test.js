@@ -1,6 +1,6 @@
 // Tab Test: chọn số câu, topic rồi bốc câu.
 import { $, $$, main, page, toast } from '../dom.js';
-import { I, TOP, ic, tile } from '../icons.js';
+import { TOP, chev, ic, tile } from '../icons.js';
 import { start } from './exam.js';
 import { S, SETS, SUB, save } from '../state.js';
 import { dur, isWrong, res, shuffle } from '../stats.js';
@@ -99,7 +99,7 @@ export function testPage() {
           <b>Mock exam</b>
           <div class="sm mut">4 đề Schweser: essay và multiple choice</div>
         </div>
-        <svg class="ic chev" viewBox="0 0 24 24">${I.right}</svg>
+        ${chev}
       </div>
     </div>
 <div>
@@ -118,10 +118,12 @@ export function testPage() {
       ).join('')}</div>
     </div>
   </div>`);
+  let P;
+  const refill = () => (P = pool(C.f, [0, 1, 2, 3, 4, 5]));
+  refill();
   const up = () => {
     save();
-    const P = pool(C.f, [0, 1, 2, 3, 4, 5]),
-      n = C.t.reduce((a, i) => a + P[i].length, 0),
+    const n = C.t.reduce((a, i) => a + P[i].length, 0),
       k = Math.min(C.n, n);
     $('#cn').textContent = k;
     $('#et').textContent = dur(k * 3);
@@ -145,6 +147,7 @@ export function testPage() {
     (b) =>
       (b.onclick = () => {
         C.f = b.dataset.f;
+        refill();
         up();
       }),
   );

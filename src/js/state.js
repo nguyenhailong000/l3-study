@@ -1,10 +1,12 @@
 // Dữ liệu và trạng thái chung: bộ câu hỏi, note, tiến độ (S) và màn hình đang mở (app).
 // Không đổi KEY và id câu hỏi: tiến độ đã lưu trên máy dựa vào hai thứ này.
+import { kv } from './db.js';
 
 /* màn hình đang mở, phiên làm bài, đồng hồ, kết quả gần nhất */
-export const app = { cur: 'home', sess: null, timer: null, last: null };
-export const { SETS, VIG, NOTES, BODIES, VER } = window.DATA,
-  PHONE = !!window.PHONE;
+export const app = { cur: 'home', sess: null, timer: null, last: null, notes: false };
+export const { SETS, VIG, NOTES, VER } = window.DATA;
+export const BODIES = window.DATA.BODIES || {};
+export const PHONE = !!window.PHONE;
 export const KEY = 'cfa3app-v1';
 export const SUB = [
   ['AA', 'Asset Allocation'],
@@ -23,7 +25,7 @@ SETS.forEach((s, i) =>
     Q[q.id] = q;
   }),
 );
-export let S = {
+export const S = {
   ans: {},
   flag: {},
   txt: {},
@@ -54,3 +56,12 @@ export const save = () => {
 export const NB = {};
 NOTES.forEach((n) => (NB[n.id] = n));
 export const MOCKS = SETS.map((s, i) => i).filter((i) => SETS[i].mock);
+
+/* Nội dung note được đọc sau khi Home hiện ra. Chỗ nào cần note thì chờ notesReady. */
+export const notesReady = window.DATA.BODIES
+  ? Promise.resolve()
+  : new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)))
+      .then(() => kv('bodies'))
+      .then((b) => Object.assign(BODIES, b))
+      .catch(() => {});
+notesReady.then(() => (app.notes = true));
