@@ -7,19 +7,16 @@ import {
   cloudOn,
   downloadContent,
   googleOn,
-  invite,
   login,
-  readInvites,
   readRow,
   readStudy,
   signOut,
   startGoogle,
-  uninvite,
   uploadContent,
   writeRow,
 } from './cloud.js';
 import { put } from './db.js';
-import { $, $$, esc, main, toast } from './dom.js';
+import { $, esc, main, toast } from './dom.js';
 import { loginForm, wireLogin } from './login.js';
 import { merge3, part, same } from './merge.js';
 import { go } from './router.js';
@@ -243,56 +240,14 @@ export function accountCard() {
         ? `<p class="sm">Đang đăng nhập: <b>${esc(u.email)}</b>. Câu hỏi, note và tiến độ tự đồng bộ giữa web và iPhone mỗi khi bạn mở app, trả lời câu hỏi hoặc quay lại app.</p>
     <p class="sm mut" id="sst">${esc(status())}</p>
     <div class="row"><button id="syn" ${failed ? '' : 'hidden'}>Thử lại</button>${googleOn() && !u.google ? '<button class="pri" id="lgk">Kết nối Google</button>' : ''}<button id="lgo">Đăng xuất</button></div>
-    ${u.google ? '<p class="sm mut">Đã kết nối Google. Máy này tự giữ đăng nhập.</p>' : ''}${inviteBox()}`
+    ${u.google ? '<p class="sm mut">Đã kết nối Google. Máy này tự giữ đăng nhập.</p>' : ''}`
         : `<p class="sm">Đăng nhập cùng một tài khoản trên web và iPhone để tiến độ tự đồng bộ. Không đăng nhập thì app vẫn chạy, tiến độ chỉ nằm trên máy này.</p>${loginForm}`
     }</div>`;
 }
 /* Người được mời: không thấy các ô nạp dữ liệu và Obsidian, vì họ dùng bài học của chủ app */
 export const isGuest = () => !!login() && !!memo().host && memo().host !== login().id;
 
-/* Chủ app mời người học cùng: họ đọc được câu hỏi và note, tiến độ của mỗi người vẫn riêng */
-const inviteBox = () =>
-  memo().host === login().id
-    ? `<h3>Học cùng bạn bè</h3>
-    <p class="sm">Người bạn mời đăng nhập bằng Google sẽ thấy câu hỏi và note của bạn. Tiến độ của mỗi người vẫn riêng.</p>
-    <ul id="ivl" class="sm"></ul>
-    <form id="ivf" class="row"><input type="email" id="ive" placeholder="Địa chỉ Gmail của bạn học" required><button>Mời</button></form>`
-    : '';
-async function drawInvites() {
-  if (!$('#ivl')) return;
-  try {
-    const list = await readInvites();
-    if (!$('#ivl')) return;
-    $('#ivl').innerHTML = list
-      .map((m) => `<li>${esc(m)} <button data-un="${esc(m)}">Bỏ mời</button></li>`)
-      .join('');
-    $$('#ivl button').forEach(
-      (b) =>
-        (b.onclick = () =>
-          uninvite(b.dataset.un)
-            .then(drawInvites)
-            .catch((e) => toast('Chưa bỏ mời được: ' + e.message))),
-    );
-  } catch (e) {
-    if ($('#ivl')) $('#ivl').textContent = 'Chưa đọc được danh sách mời: ' + e.message;
-  }
-}
 export function wireAccount(redrawPage) {
-  if ($('#ivf')) {
-    drawInvites();
-    $('#ivf').onsubmit = async (e) => {
-      e.preventDefault();
-      const mail = $('#ive').value.trim().toLowerCase();
-      try {
-        await invite(mail);
-        $('#ive').value = '';
-        toast(`Đã mời ${mail}. Bạn ấy chỉ cần mở app và đăng nhập bằng Google.`);
-        await drawInvites();
-      } catch (x) {
-        toast(x.status === 409 ? 'Địa chỉ này đã được mời.' : 'Chưa mời được: ' + x.message);
-      }
-    };
-  }
   if ($('#lgf'))
     wireLogin(async () => {
       redrawPage();

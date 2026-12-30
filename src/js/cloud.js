@@ -156,12 +156,6 @@ export const readStudy = async () => (await (await authed('/rest/v1/content?sele
 export const NOTINVITED =
   'Tài khoản này chưa được mời. Hãy nhờ chủ app thêm đúng địa chỉ Gmail của bạn, rồi đăng nhập bằng Google';
 
-export const readInvites = async () =>
-  (await (await authed('/rest/v1/invites?select=email&order=created_at')).json()).map((x) => x.email);
-export const invite = (email) => authed('/rest/v1/invites', json('POST', { email }));
-export const uninvite = (email) =>
-  authed('/rest/v1/invites?email=eq.' + encodeURIComponent(email), { method: 'DELETE' });
-
 const file = (kind, host) => `/storage/v1/object/${kind}study/${host}/l3-study-data.json.gz`;
 export async function uploadContent(data) {
   const zip = new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'));
