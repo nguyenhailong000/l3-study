@@ -46,6 +46,7 @@ body.dark img.mx {
   border: 1px solid var(--line);
   padding: 6px 14px;
   vertical-align: middle;
+  overflow-wrap: normal; /* bảng rộng thì cuộn ngang, không bẻ đôi con số */
 }
 .qt th {
   background: var(--background-secondary);
