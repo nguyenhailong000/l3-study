@@ -6,12 +6,14 @@ import {
   NOTINVITED,
   cloudOn,
   downloadContent,
+  googleOn,
   invite,
   login,
   readInvites,
   readRow,
   readStudy,
   signOut,
+  startGoogle,
   uninvite,
   uploadContent,
   writeRow,
@@ -240,7 +242,8 @@ export function accountCard() {
       u
         ? `<p class="sm">Đang đăng nhập: <b>${esc(u.email)}</b>. Câu hỏi, note và tiến độ tự đồng bộ giữa web và iPhone mỗi khi bạn mở app, trả lời câu hỏi hoặc quay lại app.</p>
     <p class="sm mut" id="sst">${esc(status())}</p>
-    <div class="row"><button id="syn" ${failed ? '' : 'hidden'}>Thử lại</button><button id="lgo">Đăng xuất</button></div>${inviteBox()}`
+    <div class="row"><button id="syn" ${failed ? '' : 'hidden'}>Thử lại</button>${googleOn() && !u.google ? '<button class="pri" id="lgk">Kết nối Google</button>' : ''}<button id="lgo">Đăng xuất</button></div>
+    ${u.google ? '<p class="sm mut">Đã kết nối Google. Máy này tự giữ đăng nhập.</p>' : ''}${inviteBox()}`
         : `<p class="sm">Đăng nhập cùng một tài khoản trên web và iPhone để tiến độ tự đồng bộ. Không đăng nhập thì app vẫn chạy, tiến độ chỉ nằm trên máy này.</p>${loginForm}`
     }</div>`;
 }
@@ -297,6 +300,7 @@ export function wireAccount(redrawPage) {
     });
   if (!$('#syn')) return;
   $('#syn').onclick = syncNow;
+  if ($('#lgk')) $('#lgk').onclick = () => startGoogle(login().email).catch((e) => toast(e.message));
   $('#lgo').onclick = async () => {
     $('#lgo').disabled = true;
     await Promise.race([syncNow(), new Promise((ok) => setTimeout(ok, 3000))]); // gửi nốt câu vừa làm

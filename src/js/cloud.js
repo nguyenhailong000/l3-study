@@ -15,6 +15,7 @@ const keep = (s) =>
       until: Date.now() + (s.expires_in - 60) * 1000,
       id: s.user.id,
       email: s.user.email,
+      google: !!s.user.app_metadata?.providers?.includes('google'),
     }),
   );
 export const signOut = () => localStorage.removeItem(KEY);
@@ -52,7 +53,7 @@ const b64 = (buf) =>
   );
 /* Google chỉ quay về được trang https hoặc localhost */
 export const googleOn = () => !!CLOUD.google && isSecureContext && location.protocol.startsWith('http');
-export async function startGoogle() {
+export async function startGoogle(email) {
   const secret = b64(crypto.getRandomValues(new Uint8Array(48)));
   localStorage.setItem(SECRET, secret);
   const q = new URLSearchParams({
@@ -60,7 +61,7 @@ export async function startGoogle() {
     redirect_to: location.origin + location.pathname,
     code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))),
     code_challenge_method: 's256',
-    prompt: 'select_account',
+    ...(email ? { login_hint: email } : { prompt: 'select_account' }),
   });
   location.assign(`${CLOUD.url}/auth/v1/authorize?${q}`);
 }
@@ -77,34 +78,49 @@ export async function finishGoogle() {
   if (!secret) return false; // không phải do máy này bấm đăng nhập
   if (error) throw new Error(error);
   const body = json('POST', { auth_code: code, code_verifier: secret });
-  keep(await (await call('/auth/v1/token?grant_type=pkce', body)).json());
+  const s = await (await call('/auth/v1/token?grant_type=pkce', body)).json();
+  // Đang đăng nhập mà nối nhầm Gmail khác: giữ nguyên tài khoản đang dùng
+  if (login() && login().id !== s.user.id)
+    throw new Error(`${s.user.email} không phải Gmail của tài khoản đang dùng (${login().email})`);
+  keep(s);
   return true;
 }
 
-/* Thẻ đăng nhập sống một giờ, hết hạn thì đổi thẻ mới. Nhiều lệnh cùng lúc dùng chung một lần đổi. */
+/* Thẻ đăng nhập sống một giờ, hết hạn thì tự đổi thẻ mới, nên chỉ phải đăng nhập một lần.
+   Mỗi mã đổi thẻ chỉ dùng được một lần: các tab xếp hàng, tab sau dùng luôn thẻ tab trước vừa đổi. */
+const inLine = (f) => (navigator.locks ? navigator.locks.request('cfa3app-renew', f) : f());
 let renewing;
-const renew = () =>
-  (renewing ??= call(
-    '/auth/v1/token?grant_type=refresh_token',
-    json('POST', { refresh_token: login().refresh }),
-  )
-    .then((r) => r.json())
-    .then(keep)
-    .catch((e) => {
-      if (e.status >= 400 && e.status < 500 && e.status !== 429) signOut();
+const renew = (old = login().token) =>
+  (renewing ??= inLine(async () => {
+    const now = login();
+    if (!now) throw new Error('đã đăng xuất');
+    if (now.token !== old) return;
+    try {
+      const body = json('POST', { refresh_token: now.refresh });
+      keep(await (await call('/auth/v1/token?grant_type=refresh_token', body)).json());
+    } catch (e) {
+      // Chỉ đăng xuất khi server nói rõ mã đã hỏng, không phải khi mất mạng hay server bận
+      if (!(e.status >= 400 && e.status < 500) || [408, 429].includes(e.status)) throw e;
+      // Thẻ tab kia vừa đổi có thể đến tab này chậm một nhịp
+      await new Promise((ok) => setTimeout(ok, 500));
+      if (login()?.token !== now.token) return;
+      signOut();
       throw e;
-    })
-    .finally(() => (renewing = null)));
+    }
+  }).finally(() => (renewing = null)));
 
 async function authed(path, opt = {}) {
   if (Date.now() > login().until) await renew();
-  const go = () =>
-    call(path, { ...opt, headers: { ...opt.headers, Authorization: 'Bearer ' + login().token } });
+  let token;
+  const go = () => {
+    token = login().token;
+    return call(path, { ...opt, headers: { ...opt.headers, Authorization: 'Bearer ' + token } });
+  };
   try {
     return await go();
   } catch (e) {
     if (e.status !== 401) throw e;
-    await renew();
+    await renew(token);
     return go();
   }
 }

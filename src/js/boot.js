@@ -79,7 +79,7 @@ async function run() {
   if (data.BODIES && !DEV) await put(split(data)).catch(() => {}); // dữ liệu nạp từ bản cũ
   window.DATA = data;
   await import('./main.js');
-  if (failed) toast('Chưa đăng nhập được: ' + failed.message);
+  if (failed) toast('Chưa kết nối được Google: ' + failed.message);
   const p = await kv('incoming');
   if (p) {
     window.mergeIn(p);
