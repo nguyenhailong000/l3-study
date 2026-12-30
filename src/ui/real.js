@@ -273,7 +273,8 @@ function persist() {
     if (!o || o.v !== v) put('ed', k, { t: now, v });
   });
   Object.entries(map('ed')).forEach(([k, o]) => {
-    if (o.v !== null && !(k in EDT)) put('ed', k, { t: now, v: null });
+    const [id, i] = k.split(':'); // mục không còn trong bài thì giữ bản sửa, đừng đánh dấu đã xóa
+    if (o.v !== null && !(k in EDT) && LS(id)[i]) put('ed', k, { t: now, v: null });
   });
   if (S && S.exam)
     S.list.forEach((q, i) => {
