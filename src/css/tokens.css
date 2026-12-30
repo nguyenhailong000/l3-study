@@ -1,0 +1,86 @@
+/* Màu sắc, bóng đổ, kính mờ. Đổi màu cả app ở đây: :root là nền sáng, body.dark là nền tối. */
+
+body {
+  --text-normal: var(--tx);
+  --text-muted: var(--mut);
+  --text-faint: #98a2b3;
+  --background-primary: var(--card);
+  --background-secondary: #f0f3f8;
+  --background-modifier-border: var(--line);
+  --interactive-accent: var(--acc);
+  --text-accent: var(--acc);
+  --font-interface: inherit;
+  --font-text: inherit;
+}
+:root {
+  --fs: 17px;
+  --e: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sh: 0 1px 2px #0a224010, 0 6px 20px #0a22400d;
+  --bg: #f2f5f9;
+  --card: #fff;
+  --tx: #16223a;
+  --mut: #5d6b82;
+  --line: #dde2ea;
+  --nav: #0a2240;
+  --acc: #1454c4;
+  --soft: #eaf1fc;
+  --ok: #146c43;
+  --okbg: #e5f4ec;
+  --no: #b42318;
+  --nobg: #fdeceb;
+  --warn: #b7791f;
+
+  --color-red: #d63b3b;
+  --color-green: #22884a;
+  --color-blue: #2f6fd6;
+  --color-orange: #d97706;
+  --color-yellow: #c99a06;
+  --color-purple: #7c4dcc;
+  --color-cyan: #0e8fa6;
+  --color-pink: #c4407a;
+  --color-red-rgb: 214, 59, 59;
+  --color-green-rgb: 34, 136, 74;
+  --color-blue-rgb: 47, 111, 214;
+  --color-orange-rgb: 217, 119, 6;
+  --color-purple-rgb: 124, 77, 204;
+  --e2: cubic-bezier(0.3, 1.25, 0.5, 1);
+  --gl2: #ffffffd9;
+  --gb: #ffffffd0;
+  --gs: 0 10px 34px #0a22402b, 0 1.5px 4px #0a224018;
+  --in: inset 0 1px 0 #ffffffe6, inset 0 -1px 0 #ffffff66, inset 1px 0 0 #ffffff80, inset -1px 0 0 #ffffff80;
+  --lens: #1454c41f;
+  --blur: blur(22px) saturate(1.9);
+  --c1: #bcd6ff;
+  --c2: #c9f0e2;
+  --c3: #e2d8ff;
+  --grn: #14824a;
+  --gl: #ffffffbd;
+}
+body.dark {
+  --bg: #0f141d;
+  --card: #171e2a;
+  --tx: #e5eaf3;
+  --mut: #98a5ba;
+  --line: #2a3445;
+  --nav: #0a1526;
+  --acc: #6ea0ff;
+  --soft: #1d2a42;
+  --ok: #63cf93;
+  --okbg: #12301f;
+  --no: #ff8077;
+  --nobg: #3a1a19;
+  --soft2: #1f2836;
+  --background-secondary: #1f2836;
+  --text-faint: #7d8aa0;
+  color-scheme: dark;
+  --gl2: #1b2537e0;
+  --gb: #ffffff24;
+  --gs: 0 12px 36px #0009, 0 1px 3px #0007;
+  --in: inset 0 1px 0 #ffffff38, inset 0 -1px 0 #ffffff12, inset 1px 0 0 #ffffff1a, inset -1px 0 0 #ffffff1a;
+  --lens: #6ea0ff33;
+  --c1: #173a78;
+  --c2: #0f4a44;
+  --c3: #3a2a6b;
+  --grn: #1c8f54;
+  --gl: #1a2437c4;
+}

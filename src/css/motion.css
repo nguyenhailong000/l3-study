@@ -1,0 +1,146 @@
+/* Chuyển động: chỉ transform và opacity, 150 đến 250 ms, tự tắt khi máy bật Reduce Motion. */
+
+@media (prefers-reduced-motion: no-preference) {
+  #zoom.on > div {
+    animation: pop 0.2s var(--e);
+  }
+}
+@keyframes fl {
+  0%,
+  60% {
+    background: #ffe27a99;
+  }
+  100% {
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .in > * {
+    animation: up 0.24s var(--e) backwards;
+    animation-delay: calc(min(var(--n, 0), 8) * 32ms);
+  }
+  .in .grid > .card {
+    animation: up 0.24s var(--e) backwards;
+    animation-delay: calc(60ms + min(var(--n, 0), 8) * 32ms);
+  }
+  .in .bar i {
+    animation: gx 0.25s var(--e) 0.16s backwards;
+  }
+  .in .wk .c i {
+    animation: gy 0.25s var(--e) backwards;
+    animation-delay: calc(120ms + var(--n, 0) * 30ms);
+  }
+  .in .ringw svg {
+    animation: rg 0.25s var(--e) 0.1s backwards;
+  }
+  .exam.in {
+    animation: fd 0.18s ease-out;
+  }
+  .exam.in > * {
+    animation: none;
+  }
+  .pop .verdict {
+    animation: pop 0.22s var(--e);
+  }
+  .pop .verdict svg {
+    animation: tick 0.25s var(--e) 0.06s backwards;
+  }
+  .pop .expl {
+    animation: up 0.22s var(--e) 0.06s backwards;
+  }
+  .pop .notebox {
+    animation: up 0.22s var(--e) 0.12s backwards;
+  }
+  #pal.on {
+    animation: pl 0.16s var(--e);
+  }
+  #toast div {
+    animation: up 0.2s var(--e);
+  }
+  .nbody.in {
+    animation: up 0.2s var(--e);
+  }
+  .nbody.in > * {
+    animation: none;
+  }
+  @keyframes up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes fd {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes gx {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes gy {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes rg {
+    from {
+      opacity: 0;
+      transform: rotate(-170deg) scale(0.9);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @keyframes tick {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+  }
+  @keyframes pl {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 10px) scale(0.98);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seg button {
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+  }
+  .sq:active,
+  .li:active .tile,
+  button.go:active {
+    transform: scale(0.97);
+  }
+  .sq,
+  button.go {
+    transition: transform 0.15s var(--e);
+  }
+  @keyframes pl {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 14px) scale(0.97);
+    }
+  }
+}

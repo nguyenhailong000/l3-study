@@ -1,0 +1,3 @@
+#!/bin/sh
+# Chạy trước mỗi lần commit: cập nhật danh sách file trong sw.js và chặn dữ liệu riêng
+node scripts/check.mjs --commit

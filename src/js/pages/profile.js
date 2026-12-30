@@ -1,0 +1,139 @@
+// Tab Profile: ngày thi, hiển thị, đồng bộ Obsidian, backup.
+import { merge } from '../backup.js';
+import { $, $$, esc, main, page, toast } from '../dom.js';
+import { ic } from '../icons.js';
+import { go } from '../router.js';
+import { BODIES, KEY, NOTES, PHONE, S, SETS, VER, VIG, app, save } from '../state.js';
+import { daysLeft, ordered } from '../stats.js';
+import { kv, pick, sync } from '../sync.js';
+import { look } from '../theme.js';
+
+export async function dataPage() {
+  let info = null,
+    dir = null;
+  try {
+    info = await kv('info');
+    dir = await kv('dir');
+  } catch (e) {}
+  if (app.cur !== 'profile') return;
+  const L = ordered(),
+    ll = L.filter((n) => !S.learned[n.id]).length,
+    dl = daysLeft();
+  let pt = 'Nhập ngày thi để tính nhịp học cần thiết.';
+  if (dl != null) {
+    const w = Math.max(1, Math.floor(dl / 7));
+    pt = `Còn <b>${dl}</b> ngày. Để xong ${ll} LM còn lại và chừa 6 tuần luyện mock, cần khoảng <b>${w > 6 ? Math.ceil((ll / (w - 6)) * 10) / 10 : ll}</b> LM mỗi tuần.`;
+  }
+  page(`<div class="top">
+    <h1 class="grow">Profile</h1>
+    <span class="ib ava">${ic('profile')}</span>
+  </div>
+  <div class="homeg">
+    <div>
+<div class="card">
+        <h2 style="margin-top:0">Study plan</h2>
+        <div class="row">
+          <label class="sm">Exam date <input type="date" id="exd" value="${esc(S.exam)}"></label><label class="sm">LM mỗi tuần <input type="number" id="pace" min="1" max="8" value="${S.pace}" style="width:76px"></label>
+        </div>
+        <p class="sm" style="margin-bottom:0">${pt}</p>
+      </div>
+<div class="card">
+        <h2 style="margin-top:0">Display</h2>
+        <div class="seg" style="margin:0 0 12px"><button data-th="0" class="${S.dark ? '' : 'on'}">Light</button><button data-th="1" class="${S.dark ? 'on' : ''}">Dark</button>
+    </div>
+    <div class="row">
+      <span class="grow">Cỡ chữ</span><button data-go="smaller">A−</button><button data-go="bigger">A+</button>
+    </div>
+  </div>
+<div class="card">
+    <h2 style="margin-top:0">Phone app</h2>${
+      PHONE
+        ? `<p class="sm">Dữ liệu đang nằm trong máy này, học được khi không có mạng. Khi có file dữ liệu mới từ máy tính, nạp ở đây; tiến độ hai bên được gộp lại.</p>
+  <label class="sm">Nạp file dữ liệu mới: <input type="file" id="pdata" accept=".json,application/json"></label>`
+        : `<p class="sm">Tạo một file gồm câu hỏi, note hiện tại và tiến độ, để nạp vào app trên điện thoại. File chỉ nằm trên máy của bạn.</p>
+  <button class="pri" id="pfile">Tạo file cho điện thoại</button>`
+    }</div>
+  </div>
+  <div>
+<div class="card" ${PHONE ? 'hidden' : ''}><h2 style="margin-top:0">Obsidian notes</h2>
+    <p>Chọn thư mục <b>CFA L3</b> trong vault. Sau khi sửa note trong Obsidian, quay lại đây bấm <b>Đồng bộ lại</b>. App chỉ đọc, không sửa gì trong vault. Nếu Chrome hỏi quyền và bạn chọn cho phép mỗi lần truy cập, app sẽ tự cập nhật note mỗi khi mở.</p>
+<p class="sm mut">${info ? `Lần đồng bộ gần nhất: ${new Date(info.at).toLocaleString('vi-VN')} · ${info.n} note` : 'Chưa đồng bộ lần nào: đang dùng bản notes đóng gói sẵn.'}</p>
+    <div class="row">${window.showDirectoryPicker ? `${dir ? '<button class="pri" id="again">Đồng bộ lại</button><button id="pick">Đổi thư mục</button>' : '<button class="pri" id="pick">Chọn thư mục vault</button>'}` : ''}<label class="sm">Chọn thư mục (cách 2): <input type="file" id="fold" webkitdirectory></label>
+    </div>
+  </div>
+<div class="card">
+    <h2 style="margin-top:0">Backup</h2>
+    <p class="sm">Tiến độ lưu trong trình duyệt của máy này. Trước khi đổi máy hoặc xóa dữ liệu trình duyệt, hãy tải file backup. Khi nạp file, app gộp tiến độ: câu nào làm sau thì lấy kết quả đó.</p>
+    <div class="row">
+      <button class="pri" id="ex">Tải file backup</button><label class="sm">Nạp và gộp: <input type="file" id="imp" accept=".json"></label><button id="rst">Xóa toàn bộ tiến độ</button>
+    </div>
+  </div>
+  </div>
+  </div>`);
+  $$('[data-th]', main).forEach(
+    (b) =>
+      (b.onclick = () => {
+        S.dark = b.dataset.th === '1';
+        save();
+        look();
+        $$('[data-th]', main).forEach((x) => x.classList.toggle('on', x === b));
+      }),
+  );
+  $('#exd').onchange = (e) => {
+    S.exam = e.target.value;
+    save();
+    dataPage();
+  };
+  $('#pace').onchange = (e) => {
+    S.pace = Math.min(8, Math.max(1, +e.target.value || 2));
+    save();
+    dataPage();
+  };
+  if ($('#pick')) $('#pick').onclick = () => pick(false);
+  if ($('#again')) $('#again').onclick = () => pick(true);
+  if ($('#pfile')) $('#pfile').onclick = phoneFile;
+  if ($('#pdata')) $('#pdata').onchange = (e) => window.loadData(e.target.files[0]);
+  if ($('#fold'))
+    $('#fold').onchange = (e) =>
+      sync([...e.target.files].map((f) => ({ path: f.webkitRelativePath, file: f })));
+  $('#ex').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
+    a.download = 'cfa-l3-progress-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+  };
+  $('#imp').onchange = (e) => {
+    e.target.files[0].text().then((t) => {
+      try {
+        const o = JSON.parse(t);
+        if (!o.ans) throw 0;
+        merge(o);
+        save();
+        look();
+        toast('Đã gộp tiến độ từ file.');
+        go('home');
+      } catch (x) {
+        alert('File không đúng định dạng backup.');
+      }
+    });
+  };
+  $('#rst').onclick = () => {
+    if (confirm('Xóa hết tiến độ, câu sai và đánh dấu?')) {
+      localStorage.removeItem(KEY);
+      location.reload();
+    }
+  };
+}
+
+function phoneFile() {
+  const items = SETS.map((s) => ({ ...s, items: s.items.map(({ si, j, ...q }) => q) }));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify({ kind: 'l3study', VER, SETS: items, VIG, NOTES, BODIES, progress: S })], {
+      type: 'application/json',
+    }),
+  );
+  a.download = 'l3-study-data.json';
+  a.click();
+  toast('Đã tạo l3-study-data.json. Chuyển file này sang điện thoại rồi mở trong app.');
+}
