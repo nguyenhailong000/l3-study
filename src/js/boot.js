@@ -80,7 +80,7 @@ function firstRun() {
   document.getElementById('main').innerHTML = `<div class="wrap">
     <div class="hero" style="margin:8px 0 14px">
       <h1>L3 Study</h1>
-      <div class="mut">App chưa có dữ liệu. Dữ liệu chỉ nằm trên máy của bạn, không có trên web.</div>
+      <div class="mut">Máy này chưa có dữ liệu. ${cloudOn() ? 'Dữ liệu chỉ mở được bằng tài khoản của bạn.' : 'Dữ liệu chỉ nằm trên máy của bạn, không có trên web.'}</div>
     </div>
     ${
       DEV
