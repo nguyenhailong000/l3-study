@@ -7,7 +7,7 @@ import { kv, put } from './db.js';
 import { esc, toast } from './dom.js';
 import { BODIES, KEY, NOTES, S, SETS, VER, VIG, app, notesReady, save } from './state.js';
 import { isWrong, mday, res, streak } from './stats.js';
-import { applyNotes, autoVault } from './sync.js';
+import { applyNotes, autoVault, pick } from './sync.js';
 
 const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real', 'motion'];
 const script = (name, src = `src/ui/${name}.js`) =>
@@ -99,6 +99,12 @@ window.L3B = {
   syncState,
   syncNow,
   logout,
+  // chọn (hoặc đọc lại) thư mục note Obsidian; note đổi thì nạp lại app để dựng lại bài
+  vault: async () => {
+    const at = (await kv('info'))?.at;
+    await pick(true);
+    if ((await kv('info'))?.at !== at) location.reload();
+  },
   google: () => startGoogle(login().email).catch((e) => toast(e.message)),
   data: { SETS, VIG, NOTES, BODIES },
 };
