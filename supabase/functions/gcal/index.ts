@@ -9,6 +9,8 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
+// dán secret hay dính khoảng trắng, mà Google thì coi là client lạ
+const env = (k: string) => (Deno.env.get(k) || '').trim();
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
 
 async function db(path: string, method = 'GET', body?: unknown) {
@@ -45,7 +47,7 @@ Deno.serve(async (req) => {
     }
     const [link] = await db(`google_link?user_id=eq.${user}&select=refresh_token,study_cal`);
     if (!link) return reply({ connected: false });
-    const token = await accessToken(fetch, Deno.env.get('GOOGLE_CLIENT_ID')!, Deno.env.get('GOOGLE_CLIENT_SECRET')!, link.refresh_token);
+    const token = await accessToken(fetch, env('GOOGLE_CLIENT_ID'), env('GOOGLE_CLIENT_SECRET'), link.refresh_token);
     if (!token) {
       await db(`google_link?user_id=eq.${user}`, 'DELETE');
       return reply({ connected: false });
