@@ -36,14 +36,14 @@ test('bận hay rảnh theo đúng sự kiện đặt, kể cả việc cả ng�
 test('buổi dài được chia quanh việc bận, khung giờ riêng từng thứ, ngoại lệ của sự kiện lặp', () => {
   const Q = new Function(...Object.keys(env), `${logic}\nreturn { P, setEv, place };`)(...Object.values(env));
   Object.assign(Q.P, { today: '2027-01-04', now: 0, exam: '2027-01-31', wd: Array.from({ length: 7 }, (_, i) => (i > 4 ? ['s', 't', 'c', 'o'] : ['o'])),
-    my: [{ id: 'my1', t: 'Họp', d: '2027-01-09', a: '11:00', b: '14:00', wk: 1, free: 0, x: { '2027-01-16': 0 } }] });
-  Q.setEv([]);
+    my: [{ id: 'my1', t: 'CFA', d: '2027-01-23', a: '11:00', b: '14:00', wk: 1, free: 0, x: { '2027-01-30': 0 } }] });
+  Q.setEv([{ id: 'b', t: 'Họp', d: '2027-01-09', a: '11:00', b: '14:00', free: false }]);
   const sat = Q.place('2027-01-09', 600);
   assert.equal(sat.bl.length, 2);
   assert.equal(sat.bl.reduce((t, x) => t + x[1], 0), 600);
   for (const [s, m] of sat.bl) assert(s + m <= 645 || s >= 855, `${s}+${m}`);
   assert(Q.place('2027-01-05', 60).s >= 1080);
-  assert.deepEqual(Q.P.ev.map((e) => e.d), ['2027-01-09', '2027-01-23', '2027-01-30']);
+  assert.deepEqual(Q.P.ev.map((e) => e.d), ['2027-01-09', '2027-01-23']);
 });
 
 test('buổi học không bao giờ đè lên sự kiện Bận, kể cả khi người dùng kéo vào đó', () => {
@@ -60,4 +60,15 @@ test('buổi học không bao giờ đè lên sự kiện Bận, kể cả khi n
       for (const [s, len] of p ? p.bl || [[p.s, p.m]] : [])
         for (const [a, b] of busy) assert.ok(s + len <= a || s >= b, `${m} phút lúc ${t(s)} đè lên ${t(a)}`);
     }
+});
+
+test('buổi CFA tự thêm được giao bài đúng giờ đó, đè lên việc Bận thì không tính', () => {
+  const Q = new Function(...Object.keys(env), `${logic}\nreturn { P, setEv, place, cap };`)(...Object.values(env));
+  Object.assign(Q.P, { today: '2027-01-04', now: 0, exam: '2027-01-31', min: [0, 0, 0, 0, 0, 0, 0] });
+  Q.P.my = [{ id: 'my1', t: 'CFA', d: '2027-01-05', a: '14:00', b: '16:00' }];
+  Q.setEv([]);
+  assert.equal(Q.cap('2027-01-05'), 120);
+  assert.deepEqual(Q.place('2027-01-05', 120).bl, [[840, 120]]);
+  Q.setEv([{ id: 'b', t: 'họp', d: '2027-01-05', a: '15:00', b: '15:30', free: false }]);
+  assert.equal(Q.cap('2027-01-05'), 0);
 });

@@ -67,6 +67,6 @@ Deno.serve(async (req) => {
     console.error(e);
     // token cũ chỉ có quyền đọc: app cần biết để mời nối lại
     if (/insufficient.*scope/i.test((e as Error).message)) return reply({ message: 'scope' }, 403);
-    return reply({ error: String((e as Error).message || e) }, 502);
+    return reply({ message: String((e as Error).message || e) }, 502);
   }
 });

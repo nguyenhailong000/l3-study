@@ -134,13 +134,23 @@ export async function editEvent(f, token, { cal, id, del, patch }, tz = 'Asia/Ho
   if (typeof cal !== 'string' || typeof id !== 'string' || !cal || !id) throw new Error('bad edit');
   const g = google(f, token),
     path = `/calendars/${enc(cal)}/events/${enc(id)}`;
-  if (del) return g(path, 'DELETE');
+  const write = async (method, body) => {
+    try {
+      return await g(path, method, body);
+    } catch (e) {
+      // chỉ có quyền đọc thì Google báo 404 khi ghi, dù sự kiện đọc được
+      if (e.status !== 404) throw e;
+      await g(path);
+      throw new Error('insufficient authentication scopes');
+    }
+  };
+  if (del) return write('DELETE');
   const body = {};
   for (const k of ['summary', 'description', 'location', 'transparency'])
     if (typeof patch?.[k] === 'string') body[k] = patch[k].slice(0, 8000);
   for (const k of ['start', 'end'])
     if (/^\d{4}-\d\d-\d\dT\d\d:\d\d:00$/.test(patch?.[k])) body[k] = { dateTime: patch[k], timeZone: tz };
-  return g(path, 'PATCH', body);
+  return write('PATCH', body);
 }
 
 /* Một lần đồng bộ: ghi buổi học (nếu app gửi kèm) rồi đọc mọi lịch khác */

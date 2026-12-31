@@ -82,3 +82,9 @@ test('sửa sự kiện: chỉ gửi các trường cho phép, giờ đúng dạ
   assert.equal(sent[1][1], 'DELETE');
   await assert.rejects(editEvent(f, 't', { cal: '', id: 'e1' }));
 });
+
+test('ghi bị 404 mà đọc được thì là thiếu quyền sửa', async () => {
+  const f = async (url, o) =>
+    o.method === 'GET' ? Response.json({}) : Response.json({ error: { message: 'Not Found' } }, { status: 404 });
+  await assert.rejects(editEvent(f, 't', { cal: 'a', id: 'b', del: 1 }), /insufficient.*scope/);
+});

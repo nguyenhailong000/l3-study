@@ -1898,3 +1898,15 @@ body.b {
   width: 400px;
   border: 1px solid var(--line);
 }
+
+/* nhãn giờ khi đang kéo: tương phản rõ trên mọi màu sự kiện */
+.ebk.drg {
+  z-index: 6;
+}
+.ebk.drg small {
+  background: var(--ink);
+  color: var(--card) !important;
+  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
