@@ -1,6 +1,6 @@
 // Hàm máy chủ giữ kết nối Google Calendar của từng người. Chỉ chủ app và người được mời dùng được.
 // Cần hai secret GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET (cùng client đang dùng để đăng nhập).
-import { accessToken, sync } from './core.js';
+import { accessToken, editEvent, sync } from './core.js';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const ADMIN = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -52,6 +52,7 @@ Deno.serve(async (req) => {
       await db(`google_link?user_id=eq.${user}`, 'DELETE');
       return reply({ connected: false });
     }
+    if (body.edit) await editEvent(fetch, token, body.edit, body.tz);
     const sessions = Array.isArray(body.sessions) ? body.sessions.slice(0, 240) : undefined;
     const out = await sync(fetch, token, { study: link.study_cal, sessions, until: body.until, tz: body.tz });
     if (out.study !== link.study_cal) await db(`google_link?user_id=eq.${user}`, 'PATCH', { study_cal: out.study });
@@ -64,6 +65,8 @@ Deno.serve(async (req) => {
     return reply({ connected: true, wrote: out.wrote, data });
   } catch (e) {
     console.error(e);
+    // token cũ chỉ có quyền đọc: app cần biết để mời nối lại
+    if (/insufficient.*scope/i.test((e as Error).message)) return reply({ message: 'scope' }, 403);
     return reply({ error: String((e as Error).message || e) }, 502);
   }
 });

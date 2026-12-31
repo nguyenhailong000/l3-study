@@ -244,7 +244,6 @@ function hydrate() {
     P.xm = c.xm || '';
     pickEx();
   } else if (P.xm) P.exam = P.xm;
-  P.ov = JSON.parse(JSON.stringify(c.ov || {}));
   P.my = JSON.parse(JSON.stringify(c.my || []));
   P.wd = JSON.parse(JSON.stringify(c.wd || null));
   P.at = { ...c.at };
@@ -339,7 +338,6 @@ function persist() {
         td: P.td,
         tt: P.tt,
         off: P.off,
-        ...(Object.keys(P.ov).length && { ov: P.ov }),
         ...(P.my.length && { my: P.my }),
         ...(P.wd && { wd: P.wd }),
         ...(Object.keys(P.at).length && { at: P.at }),

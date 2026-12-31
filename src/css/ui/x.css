@@ -1795,3 +1795,106 @@ body.b {
 #myf .rw {
   margin-top: 8px;
 }
+
+/* màu sự kiện đúng như trên Google Calendar */
+.ebk.gc,
+.tga .gc {
+  background: var(--ec);
+  color: var(--ei);
+  box-shadow: none;
+}
+.ebk.gc small {
+  color: inherit;
+}
+#myf textarea {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: inherit;
+  resize: vertical;
+}
+
+/* giờ đang kéo luôn đọc được, kể cả khối thấp */
+.ebk.drg {
+  overflow: visible;
+}
+.ebk.drg span {
+  display: none;
+}
+.ebk.drg small {
+  display: block !important;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: inherit;
+}
+.sel1 {
+  font: 600 11.5px/1.4 inherit;
+  font-style: normal;
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* khung xem sự kiện */
+.gbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: -10px -10px 8px 0;
+}
+.gbar :is(button, a) {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+}
+.grw {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.grw h2,
+.grw p {
+  margin: 0;
+}
+.gsw {
+  width: 16px;
+  height: 16px;
+  margin: 6px 0 0 4px;
+  border-radius: 4px;
+  background: var(--acc);
+}
+.gds {
+  white-space: pre-wrap;
+}
+#myf select {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: inherit;
+}
+#dlg.pop {
+  background: transparent;
+  backdrop-filter: none;
+}
+#dlg.pop .ds {
+  position: fixed;
+  margin: 0;
+  width: 400px;
+  border: 1px solid var(--line);
+}

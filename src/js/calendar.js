@@ -50,6 +50,15 @@ const soon = (ms = 3000) => {
   timer = setTimeout(run, ms);
 };
 
+/* sửa một sự kiện Google rồi lấy lịch mới về. Lỗi thì ném ra cho màn hình hoàn lại */
+window.L3gedit = async (edit) => {
+  const { data } = await gcal({ edit, tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  if (!data) throw new Error('Chưa nối Google Calendar');
+  await put({ cal: data });
+  window.L3calendar(true, data);
+  app.redraw?.();
+};
+
 export function startCalendar() {
   setInterval(() => document.hidden || run(), EVERY);
   addEventListener('focus', () => soon(300));

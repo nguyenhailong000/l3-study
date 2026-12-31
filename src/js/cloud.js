@@ -55,7 +55,7 @@ const b64 = (buf) =>
 export const googleOn = () => !!CLOUD.google && isSecureContext && location.protocol.startsWith('http');
 const GCAL = 'cfa3app-gcal'; // đang xin quyền lịch
 const SCOPES =
-  'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.app.created';
+  'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/calendar.events';
 /* calendar: xin thêm quyền lịch và mã làm mới, để máy chủ đồng bộ được khi app đang đóng phiên */
 export async function startGoogle(email, calendar) {
   if (calendar) localStorage.setItem(GCAL, '1');

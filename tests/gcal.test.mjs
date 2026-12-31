@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { STUDY, accessToken, eventId, sync } from '../supabase/functions/gcal/core.js';
+import { STUDY, accessToken, editEvent, eventId, sync } from '../supabase/functions/gcal/core.js';
 
 const tz = 'Asia/Ho_Chi_Minh';
 const now = Date.parse('2027-01-10T12:00:00+07:00');
@@ -70,4 +70,15 @@ test('chỉ đọc (không gửi buổi học) thì không ghi; lịch CFA Study
 test('người dùng gỡ quyền thì trả về null', async () => {
   const f = async () => ({ ok: false, status: 400, json: async () => ({ error: 'invalid_grant' }) });
   assert.equal(await accessToken(f, 'i', 's', 'r'), null);
+});
+
+test('sửa sự kiện: chỉ gửi các trường cho phép, giờ đúng dạng', async () => {
+  const sent = [];
+  const f = async (url, o) => (sent.push([url, o.method, o.body && JSON.parse(o.body)]), Response.json({}));
+  await editEvent(f, 't', { cal: 'a@b', id: 'e1', patch: { summary: 'x', attendees: [1], start: '2027-01-02T09:00:00', end: 'hỏng' } });
+  await editEvent(f, 't', { cal: 'a@b', id: 'e1', del: 1 });
+  assert.ok(sent[0][0].endsWith('/calendars/a%40b/events/e1'));
+  assert.deepEqual(sent[0][2], { summary: 'x', start: { dateTime: '2027-01-02T09:00:00', timeZone: 'Asia/Ho_Chi_Minh' } });
+  assert.equal(sent[1][1], 'DELETE');
+  await assert.rejects(editEvent(f, 't', { cal: '', id: 'e1' }));
 });

@@ -11,12 +11,19 @@
     const r = col.getBoundingClientRect();
     return clamp(H0 + ((y - r.top) / r.height) * (H1 - H0), H0, H1);
   };
+  /* giờ trên khối đổi theo tay, như Google Calendar */
+  const label = (el, s, e) => {
+    const t = el.querySelector('small');
+    if (t) t.textContent = `${hm(s)} tới ${hm(e)}`;
+  };
   const end = () => {
     if (!g) return;
     clearTimeout(g.hold);
     if (g.el) {
       g.el.classList.remove('drg');
-      g.el.style.transform = g.el.style.height = '';
+      g.el.style.transform = '';
+      g.el.style.height = g.h; // trả đúng chiều cao trong lưới, không xóa
+      if (g.text != null) g.el.querySelector('small').textContent = g.text;
     }
     g.sel?.remove();
     g = null;
@@ -30,10 +37,12 @@
     const col = e.target.closest('.dcl');
     if (!col || e.button > 0) return;
     const el = e.target.closest('.ebk');
-    if (el && !el.dataset.k) return; // sự kiện Google: chỉ đọc, bấm để xem
+    if (el && !el.dataset.k) return; // lịch chỉ đọc: bấm để xem
     g = {
       col,
       el,
+      h: el?.style.height,
+      text: el?.querySelector('small')?.textContent,
       x: e.clientX,
       y: e.clientY,
       mouse: e.pointerType === 'mouse',
@@ -66,6 +75,7 @@
       g.sel ||= g.col.appendChild(Object.assign(document.createElement('i'), { className: 'sel1' }));
       g.sel.style.top = `${(g.to.s - H0) * perMin}px`;
       g.sel.style.height = `${(g.to.e - g.to.s) * perMin}px`;
+      g.sel.textContent = `${hm(g.to.s)} tới ${hm(g.to.e)}`;
       return;
     }
     const s = +g.el.dataset.s,
@@ -74,6 +84,7 @@
       const b = clamp(snap(s + len + dy / perMin), s + 15, H1);
       g.to = { d: g.col.dataset.d, s, e: b };
       g.el.style.height = `${(b - s) * perMin}px`;
+      label(g.el, s, b);
       return;
     }
     const col =
@@ -85,6 +96,7 @@
       cx = col.getBoundingClientRect().left - g.col.getBoundingClientRect().left;
     g.to = { d: col.dataset.d, s: a, e: a + len };
     g.el.style.transform = `translate(${cx}px, ${(a - s) * perMin}px)`;
+    label(g.el, a, a + len);
   });
   document.addEventListener(
     'touchmove',

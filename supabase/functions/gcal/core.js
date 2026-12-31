@@ -1,5 +1,5 @@
 // Đồng bộ hai chiều với Google Calendar. Không đụng tới Supabase, để thử được bằng Node.
-// Chỉ ghi vào lịch riêng "CFA Study", và chỉ sửa hay xóa sự kiện do app tạo (id bắt đầu bằng l3s).
+// Tự ghi thì chỉ vào lịch riêng "CFA Study" (id bắt đầu bằng l3s). Lịch khác chỉ sửa khi người dùng bấm trong app (editEvent).
 export const STUDY = 'CFA Study';
 const API = 'https://www.googleapis.com/calendar/v3';
 const DAY = 864e5;
@@ -41,6 +41,8 @@ async function pages(g, path) {
 }
 
 const enc = encodeURIComponent;
+/* màu riêng của sự kiện, theo bảng màu Google Calendar đang hiện */
+const COLORS = ['#7986cb', '#33b679', '#8e24aa', '#e67c73', '#f6bf26', '#f4511e', '#039be5', '#616161', '#3f51b5', '#0b8043', '#d50000'];
 const pad = (n) => String(n).padStart(2, '0');
 /* "2027-01-02" + phút trong ngày (có thể tới 24:00) thành giờ địa phương */
 const local = (d, min) => {
@@ -113,13 +115,32 @@ export async function readEvents(g, cals, now) {
         start: e.start,
         end: e.end,
         cal: cals[i].n,
+        cid: cals[i].id,
+        ...(cals[i].rw && { rw: 1 }),
         ...(e.transparency && { transparency: e.transparency }),
-        ...(/\bLM\s*\d/i.test(e.description || '') && { description: e.description.slice(0, 500) }),
+        ...(e.description && { description: e.description.slice(0, 8000) }),
+        ...(e.location && { location: e.location.slice(0, 300) }),
+        ...((e.creator?.displayName || e.creator?.email) && { by: e.creator.displayName || e.creator.email }),
+        ...((COLORS[e.colorId - 1] || cals[i].color) && { color: COLORS[e.colorId - 1] || cals[i].color }),
         ...(e.htmlLink && { htmlLink: e.htmlLink }),
       })),
   );
   const key = (e) => (e.start.dateTime || e.start.date) + e.id;
   return raw.sort((a, b) => (key(a) < key(b) ? -1 : 1));
+}
+
+/* Người dùng sửa hay xóa một sự kiện ngay trong app. Chỉ nhận đúng các trường này; quyền do Google kiểm */
+export async function editEvent(f, token, { cal, id, del, patch }, tz = 'Asia/Ho_Chi_Minh') {
+  if (typeof cal !== 'string' || typeof id !== 'string' || !cal || !id) throw new Error('bad edit');
+  const g = google(f, token),
+    path = `/calendars/${enc(cal)}/events/${enc(id)}`;
+  if (del) return g(path, 'DELETE');
+  const body = {};
+  for (const k of ['summary', 'description', 'location', 'transparency'])
+    if (typeof patch?.[k] === 'string') body[k] = patch[k].slice(0, 8000);
+  for (const k of ['start', 'end'])
+    if (/^\d{4}-\d\d-\d\dT\d\d:\d\d:00$/.test(patch?.[k])) body[k] = { dateTime: patch[k], timeZone: tz };
+  return g(path, 'PATCH', body);
 }
 
 /* Một lần đồng bộ: ghi buổi học (nếu app gửi kèm) rồi đọc mọi lịch khác */
@@ -131,7 +152,7 @@ export async function sync(f, token, { study, sessions, until, tz = 'Asia/Ho_Chi
   const wrote = sessions ? await writeSessions(g, cal.id, sessions, until, tz, now) : 0;
   const cals = list
     .filter((c) => c.id !== cal.id && c.summary !== STUDY && c.accessRole !== 'freeBusyReader' && c.selected !== false)
-    .map((c) => ({ id: c.id, n: c.summaryOverride || c.summary }));
+    .map((c) => ({ id: c.id, n: c.summaryOverride || c.summary, color: c.backgroundColor, rw: c.accessRole === 'owner' || c.accessRole === 'writer' }));
   const raw = await readEvents(g, cals, now);
   return { study: cal.id, wrote, cals: cals.map((c) => ({ id: c.n, n: c.n })), raw };
 }
