@@ -40,6 +40,8 @@ const P = {
   ev: [],
   cals: [],
   off: {},
+  ov: {}, // người dùng đặt: tên sự kiện -> 1 là vẫn học được, 0 là bận
+  my: [], // sự kiện tự thêm trong app
   sync: null,
   dn: {},
   td: {},
@@ -85,13 +87,31 @@ const pickEx = () => {
   if (P.xm || x) P.exam = P.xm || x.d;
   PLC = null;
 };
-/* nhận lịch mới: tìm ngày thi, bỏ các lịch người dùng đã tắt, rồi xếp lại */
+/* sự kiện tự thêm: lặp hằng tuần thì trải tới ngày thi */
+const myEv = () =>
+  P.my.flatMap(({ wk, ...m }) => {
+    const o = [];
+    for (let d = m.d; d <= P.exam && o.length < 60; d = addD(d, 7)) {
+      o.push({ ...m, d, my: 1, ds: '', u: '' });
+      if (!wk) break;
+    }
+    return o;
+  });
+/* việc cả ngày thường chỉ là lời nhắc nên không chặn giờ học, trừ khi người dùng chọn khác */
+const isFree = (e) => (e.my ? !!e.free : e.t in P.ov ? !!P.ov[e.t] : e.free || !!e.all);
+/* ghép lịch Google với sự kiện tự thêm, bỏ các lịch đã tắt */
+const mix = () => {
+  P.ev = (P.all || [])
+    .filter((e) => !P.off[e.cal])
+    .concat(myEv())
+    .map((e) => ({ ...e, free: isFree(e) }));
+  pickEx();
+};
+/* nhận lịch mới rồi xếp lại */
 const setEv = (L, at) => {
   P.all = L;
-  P.ev = L.filter((e) => !P.off[e.cal]);
-  pickEx();
   P.sync = at || Date.now();
-  PLC = null;
+  mix();
 };
 const QD = {}; // số câu đã làm của từng bài
 /* đọc tên sự kiện: "Lớp CFA: AA LM4", "CFA L3 Derivatives LM 2" */
@@ -725,7 +745,7 @@ VIEW.cal = () => {
   if (!st.cd || !D7.includes(st.cd)) st.cd = D7.includes(P.today) ? P.today : D7[0];
   const ph = phase(st.cd),
     lg = r.log.filter(([d]) => D7.includes(d));
-  const nav = `<header class="wkh"><button class="ib" data-a="wk:-1" aria-label="Tuần trước" ${(st.wk || 0) <= 0 ? 'disabled' : ''}>${ic('back')}</button><h2>${dm(D7[0])} tới ${dm(D7[6])}</h2><button class="ib" data-a="wk:1" aria-label="Tuần sau" ${D7[6] >= P.exam ? 'disabled' : ''}>${ic('go')}</button><span class="pch p-${ph}">${PN[ph] || 'Kỳ thi'}</span>${st.wk ? '<button class="lnk" data-a="wk:0">Về tuần này</button>' : ''}${syncB()}<button class="gh cg1" data-a="cset" aria-label="Thời gian học">${ic('gear')}<span>Thời gian học</span></button></header>`;
+  const nav = `<header class="wkh"><button class="ib" data-a="wk:-1" aria-label="Tuần trước" ${(st.wk || 0) <= 0 ? 'disabled' : ''}>${ic('back')}</button><h2>${dm(D7[0])} tới ${dm(D7[6])}</h2><button class="ib" data-a="wk:1" aria-label="Tuần sau" ${D7[6] >= P.exam ? 'disabled' : ''}>${ic('go')}</button><span class="pch p-${ph}">${PN[ph] || 'Kỳ thi'}</span>${st.wk ? '<button class="lnk" data-a="wk:0">Về tuần này</button>' : ''}${syncB()}<button class="gh cg1" data-a="cset" aria-label="Thời gian học">${ic('gear')}<span>Thời gian học</span></button><button class="lnk" data-a="myadd">+ Thêm lịch</button></header>`;
   const strip = `<div class="wks">${D7.map((d) => {
     const o = r.out[d];
     return `<button data-a="cd:${d}" class="${d === st.cd ? 'on' : ''} ${d < P.today ? 'ps' : ''}" aria-label="${dayN(d)}"><small>${DOW[dow(d)]}</small><b class="n">${+d.slice(8)}</b><i class="${o && o.items.length ? 'p-' + phase(d) : evs(d).some(isCls) ? 'cl' : ''}"></i></button>`;
@@ -823,7 +843,7 @@ VIEW.setup = () => {
   return `<div class="stp1 scr"><div class="sbx">${k ? `<div class="sdt" role="img" aria-label="Bước ${k} trên 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('')}</div>` : `<span class="wlc">${ic('cap')}</span>`}${k ? `<button class="sbk" data-a="sub1">${ic('back')}Quay lại</button>` : ''}<h1>${S4[0]}</h1>${S4[1] ? `<p class="mu">${S4[1]}</p>` : ''}${S4[2]}</div></div>`;
 };
 const setS = () =>
-  `<div id="cst"><h2>Kế hoạch học</h2><h3>Môn học</h3>${chS()}<h3>Mỗi ngày</h3>${chM('sum1')}<h3>Ngày học</h3>${chD()}<h3>Khung giờ</h3>${chW()}<h3>Kỳ thi</h3><div class="exr">${exL()}</div><h3>Lịch đang dùng</h3>${P.cals.map((c) => `<label class="ckf"><input type="checkbox" data-c="${esc(c.id)}" ${P.off[c.id] ? '' : 'checked'}><span>${esc(c.n)}</span></label>`).join('')}<button class="pr full" data-a="csave">Xong</button></div>`;
+  `<div id="cst"><button class="xcl" data-a="csave" aria-label="Đóng">${ic('x')}</button><h2>Kế hoạch học</h2><h3>Môn học</h3>${chS()}<h3>Mỗi ngày</h3>${chM('sum1')}<h3>Ngày học</h3>${chD()}<h3>Khung giờ</h3>${chW()}<h3>Kỳ thi</h3><div class="exr">${exL()}</div><h3>Lịch đang dùng</h3>${P.cals.map((c) => `<label class="ckf"><input type="checkbox" data-c="${esc(c.id)}" ${P.off[c.id] ? '' : 'checked'}><span>${esc(c.n)}</span></label>`).join('')}<button class="pr full" data-a="csave">Xong</button></div>`;
 const reS = () => {
   const c = $('#cst');
   if (c) {
@@ -836,9 +856,15 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.c) {
     P.off[t.dataset.c] = t.checked ? 0 : 1;
-    setEv(P.all, P.sync);
-    draw(0);
+    mix();
     save1();
+    draw(0);
+  }
+  if (t.dataset.ov !== undefined) {
+    P.ov[t.dataset.ov] = t.checked ? 1 : 0;
+    mix();
+    save1();
+    draw(0);
   }
   if (t.id === 'exd1' && t.value) {
     P.xm = t.value;
@@ -852,8 +878,10 @@ const evF = (id, d) => {
   const e = P.ev.find((x) => x.id === id && x.d === d),
     c = isCls(e),
     tk = taught(e);
-  return `<div id="evs1"><h2>${esc(e.t)}</h2><p class="mu">${dayN(d)}, ${e.all ? 'cả ngày' : `${e.a} tới ${e.b}`}${e.free ? '. Đánh dấu rảnh nên buổi học có thể xếp cùng giờ' : ''}</p>${c ? `<h3>Lớp dạy bài nào?</h3><div class="lmp">${SUB.map((s) => `<details ${s.lm.some((n) => tk.includes(n.id)) ? 'open' : ''}><summary>${s.n}</summary>${s.lm.map((n) => `<label class="ckf"><input type="checkbox" value="${n.id}" ${tk.includes(n.id) ? 'checked' : ''}><span>LM${n.lm}. ${esc(n.title)}</span></label>`).join('')}</details>`).join('')}</div>` : ''}<div class="rw">${e.u ? `<a class="gh" href="${esc(e.u)}" target="_blank" rel="noopener">Mở trong Google Calendar</a>` : ''}<button class="pr" data-a="${c ? `tts:${esc(id)}` : 'shutd'}">${c ? 'Lưu' : 'Đóng'}</button></div></div>`;
+  return `<div id="evs1"><h2>${esc(e.t)}</h2><p class="mu">${dayN(d)}, ${e.all ? 'cả ngày' : `${e.a} tới ${e.b}`}${e.free ? '. Đang tính là vẫn học được' : ''}</p>${c || isEx(e) || e.my ? '' : `<label class="ckf"><input type="checkbox" data-ov="${esc(e.t)}" ${e.free ? 'checked' : ''}><span>Vẫn học CFA được trong lúc này (áp dụng cho mọi sự kiện cùng tên)</span></label>`}${c ? `<h3>Lớp dạy bài nào?</h3><div class="lmp">${SUB.map((s) => `<details ${s.lm.some((n) => tk.includes(n.id)) ? 'open' : ''}><summary>${s.n}</summary>${s.lm.map((n) => `<label class="ckf"><input type="checkbox" value="${n.id}" ${tk.includes(n.id) ? 'checked' : ''}><span>LM${n.lm}. ${esc(n.title)}</span></label>`).join('')}</details>`).join('')}</div>` : ''}<div class="rw">${e.u ? `<a class="gh" href="${esc(e.u)}" target="_blank" rel="noopener">Mở trong Google Calendar</a>` : ''}${e.my ? `<button class="gh" data-a="mydel:${esc(id)}">Xóa</button>` : ''}<button class="pr" data-a="${c ? `tts:${esc(id)}` : 'shutd'}">${c ? 'Lưu' : 'Đóng'}</button></div></div>`;
 };
+const myF = () =>
+  `<div id="myf"><button class="xcl" data-a="shutd" aria-label="Đóng">${ic('x')}</button><h2>Thêm lịch</h2><label>Tên<input id="myt" maxlength="80" placeholder="Lớp học tại nhà"></label><label>Ngày<input type="date" id="myd" value="${st.cd && st.cd >= P.today ? st.cd : P.today}" min="${P.today}"></label><label>Từ<input type="time" id="mya" value="19:00"></label><label>Đến<input type="time" id="myb" value="21:00"></label><label class="ckf"><input type="checkbox" id="myw"><span>Lặp lại hằng tuần</span></label><label class="ckf"><input type="checkbox" id="myfr"><span>Vẫn học CFA được trong lúc này</span></label><button class="pr full" data-a="mysave">Lưu</button></div>`;
 /* trên điện thoại ô lịch thấp hơn ngón tay: chạm gần ô (trong vùng cao 44px) cũng mở được */
 document.addEventListener('click', (e) => {
   if (wide() || e.target.closest('[data-a]')) return;
@@ -899,6 +927,34 @@ Object.assign(A, {
     draw(0);
   },
   cset: () => sheet(setS()),
+  myadd: () => sheet(myF()),
+  mysave: () => {
+    const t = $('#myt').value.trim(),
+      d = $('#myd').value,
+      a = $('#mya').value,
+      b = $('#myb').value;
+    if (!t || !d || !a || !b || a >= b) return RB.toast('Cần có tên, ngày, và giờ kết thúc sau giờ bắt đầu');
+    P.my.push({
+      id: `my${Date.now()}`,
+      t,
+      d,
+      a,
+      b,
+      wk: $('#myw').checked ? 1 : 0,
+      free: $('#myfr').checked ? 1 : 0,
+    });
+    mix();
+    shutD();
+    save1();
+    draw(0);
+  },
+  mydel: (id) => {
+    P.my = P.my.filter((m) => m.id !== id);
+    mix();
+    shutD();
+    save1();
+    draw(0);
+  },
   csave: () => {
     shutD();
     draw(0);
@@ -957,7 +1013,7 @@ Object.assign(A, {
         .filter((e) => e.all || mh(e.b) <= H0)
         .map(
           (e) =>
-            `<p><b>${esc(e.t)}</b><br><span class="mu">${e.all ? 'Cả ngày' : `${e.a} tới ${e.b}`}</span></p>`,
+            `<p><button class="lnk" data-a="evd:${esc(e.id)}:${d}"><b>${esc(e.t)}</b></button><br><span class="mu">${e.all ? 'Cả ngày' : `${e.a} tới ${e.b}`}</span></p>`,
         )
         .join('')}<button class="pr full" data-a="shutd">Đóng</button>`,
     ),

@@ -243,6 +243,9 @@ function hydrate() {
     P.xm = c.xm || '';
     pickEx();
   } else if (P.xm) P.exam = P.xm;
+  P.ov = JSON.parse(JSON.stringify(c.ov || {}));
+  P.my = JSON.parse(JSON.stringify(c.my || []));
+  mix();
   P.dn = {};
   Object.values(PG.dn || {}).forEach((x) => (P.dn[x.d] = P.dn[x.d] || []).push(x.task));
   const r = PG.run;
@@ -333,6 +336,8 @@ function persist() {
         td: P.td,
         tt: P.tt,
         off: P.off,
+        ...(Object.keys(P.ov).length && { ov: P.ov }),
+        ...(P.my.length && { my: P.my }),
         extra: P.extra,
         exam: P.exam,
         ...(P.xm && { xm: P.xm }),

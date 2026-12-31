@@ -1700,3 +1700,31 @@ body.b {
     flex-wrap: wrap;
   }
 }
+
+/* nút đóng luôn ở đầu hộp thoại, kể cả khi đã cuộn */
+.ds .xcl {
+  position: sticky;
+  top: 0;
+  float: right;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+#myf label:not(.ckf) {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+#myf input:not([type='checkbox']) {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: inherit;
+}
