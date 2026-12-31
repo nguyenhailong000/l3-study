@@ -71,4 +71,6 @@ test('buổi CFA tự thêm được giao bài đúng giờ đó, đè lên vi�
   assert.deepEqual(Q.place('2027-01-05', 120).bl, [[840, 120]]);
   Q.setEv([{ id: 'b', t: 'họp', d: '2027-01-05', a: '15:00', b: '15:30', free: false }]);
   assert.equal(Q.cap('2027-01-05'), 0);
+  Q.setEv([{ id: 'c', t: 'CFA Level 3 | Trustville', d: '2027-01-05', a: '19:00', b: '21:30', free: false }]);
+  assert.equal(Q.cap('2027-01-05'), 0);
 });

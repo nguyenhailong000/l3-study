@@ -154,9 +154,11 @@ const phase = (d) => {
 const evs = (d) => P.ev.filter((e) => e.d === d);
 /* sự kiện Bận đè lên khoảng này (phút trong ngày) */
 const clash = (d, a, b) => evs(d).find((e) => !e.my && !e.free && (e.all || (mh(e.a) < b && mh(e.b) > a)));
-/* buổi CFA tự thêm trong app; đè lên việc Bận thì không tính */
+/* ngày có lớp CFA: không tự học gì thêm */
+const clsDay = (d) => evs(d).some(isCls);
+/* buổi CFA tự thêm trong app; đè lên việc Bận hay rơi vào ngày có lớp thì không tính */
 const own = (d) =>
-  evs(d)
+  (clsDay(d) ? [] : evs(d))
     .filter((e) => e.my && !clash(d, mh(e.a), mh(e.b)))
     .sort((a, b) => mh(a.a) - mh(b.a));
 const cap = (d) => {
@@ -326,7 +328,6 @@ function build(cv) {
       if (!(cls[id] < e.d)) cls[id] = e.d;
     }),
   );
-  const clsDay = (d) => evs(d).some(isCls);
   /* việc còn lại của giai đoạn học */
   const LP = LM.filter((l) => P.sub.includes(l.s)); // chỉ xếp các môn đã chọn; mock luôn đủ 6 môn
   const order = [...LP].sort((a, b) => {
@@ -439,7 +440,7 @@ function build(cv) {
     const c = cap(d),
       done = d === now ? P.dn[d] || [] : [];
     let r = c - done.reduce((t, x) => t + x.m, 0);
-    if (clsDay(d) && !own(d).length) {
+    if (clsDay(d)) {
       out[d] = { items: [], m: 0, cls: 1 };
       continue;
     }
@@ -482,7 +483,7 @@ function build(cv) {
   if (over && cov > 0.3) return build(Math.max(0.3, Math.round((cov - 0.05) * 20) / 20));
   /* ôn tập: chia phút theo điểm thi của từng LM, không phụ thuộc tiến độ giai đoạn học */
   const rdays = [];
-  for (let d = revA; d <= revB; d = addD(d, 1)) if ((!clsDay(d) || own(d).length) && cap(d)) rdays.push(d);
+  for (let d = revA; d <= revB; d = addD(d, 1)) if (!clsDay(d) && cap(d)) rdays.push(d);
   const rt = rdays.reduce((t, d) => t + cap(d), 0),
     sp = LP.reduce((t, l) => t + l.p, 0),
     R = LP.map((l) => ({
@@ -516,7 +517,7 @@ function build(cv) {
     cor = [];
   for (let d = mocA; d < end; d = addD(d, 1)) {
     const n = gap(d, end);
-    if (clsDay(d) && !own(d).length) {
+    if (clsDay(d)) {
       if (dow(d) > 4) late++;
       continue;
     }
@@ -1049,6 +1050,7 @@ const redo = () => {
 };
 const keoNew = (d, a, b) =>
   d < P.today ? RB.toast('Ngày đã qua') : sheet(myF({ d, a: hm(a), b: hm(Math.min(b, 1439)) }));
+const NOCLS = 'Hôm đó có lớp CFA nên không tự học thêm';
 const keoMove = (el, d, s, e) => {
   const { k, id, o } = el.dataset,
     from = el.closest('.dcl').dataset.d;
@@ -1067,6 +1069,7 @@ const keoMove = (el, d, s, e) => {
       { d, a: hm(s), b: e >= 1440 ? '24:00' : hm(e) },
     );
   } else {
+    if (clsDay(d)) return RB.toast(NOCLS);
     const x = clash(d, s, e);
     if (x) return RB.toast(`Trùng lịch Bận "${x.t}", không xếp CFA vào được`);
     const m = P.my.find((x) => x.id === id),
@@ -1131,6 +1134,7 @@ Object.assign(A, {
       b = $('#myb').value,
       wk = $('#myw').checked ? 1 : 0;
     if (!t || !d || !a || !b || a >= b) return RB.toast('Cần có tên, ngày, và giờ kết thúc sau giờ bắt đầu');
+    if (clsDay(d)) return RB.toast(NOCLS);
     const busyEv = clash(d, mh(a), mh(b));
     if (busyEv) return RB.toast(`Trùng lịch Bận "${busyEv.t}", không xếp CFA vào được`);
     const m = id && P.my.find((x) => x.id === id);
