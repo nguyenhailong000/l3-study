@@ -59,8 +59,8 @@ Deno.serve(async (req) => {
 
     // Chỉ ghi khi lịch thật sự đổi, để app không vẽ lại vô ích
     const [old] = await db(`calendar?user_id=eq.${user}&select=data`);
-    const same = old && JSON.stringify([old.data.cals, old.data.raw]) === JSON.stringify([out.cals, out.raw]);
-    const data = same ? old.data : { at: new Date().toISOString(), cals: out.cals, raw: out.raw };
+    const same = old && JSON.stringify([old.data.cals, old.data.raw, old.data.color]) === JSON.stringify([out.cals, out.raw, out.color]);
+    const data = same ? old.data : { at: new Date().toISOString(), cals: out.cals, raw: out.raw, color: out.color };
     if (!same) await db('calendar', 'POST', { user_id: user, data, updated_at: data.at });
     return reply({ connected: true, wrote: out.wrote, data });
   } catch (e) {

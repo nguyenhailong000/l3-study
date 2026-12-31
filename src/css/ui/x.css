@@ -1910,3 +1910,48 @@ body.b {
   font-size: 13px;
   font-weight: 700;
 }
+
+/* giờ học theo nhóm ngày */
+.hg {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 12px 0 4px;
+  min-width: 0;
+  text-align: left;
+}
+.hg legend {
+  font-weight: 700;
+  font-size: 17px;
+  padding: 0;
+  float: left;
+  width: 100%;
+}
+.hg p {
+  clear: both;
+  margin: 0;
+  padding: 10px 0 6px;
+  color: var(--mut);
+  font-size: 14px;
+}
+.chs.w4 {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.chs.w4 button {
+  min-height: 44px;
+}
+.wsum {
+  margin: 10px 0;
+}
+.wdx summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--mut);
+}
+.hg .chs.w2 > :last-child {
+  grid-column: 1 / -1;
+  min-height: 44px;
+}

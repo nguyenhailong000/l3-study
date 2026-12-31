@@ -169,6 +169,7 @@ Object.assign(A, {
 window.applyCal = (c) => {
   if (!c || !c.raw) return;
   P.cals = c.cals;
+  P.cfa = c.color || '';
   setEv(
     c.raw.flatMap((e) => fromG(e, e.cal)),
     +new Date(c.at),

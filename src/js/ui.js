@@ -38,6 +38,10 @@ function lessons() {
       D.scn.push(js);
       return '';
     });
+    /* dòng "Bài tiếp theo: [[...]]" của Obsidian: app đã có nút sang bài */
+    b = b
+      .replace(/<p>➡️ Bài tiếp theo: \[\[[^\]]*\]\]<\/p>/g, '')
+      .replace(/\n?➡️ Bài tiếp theo: \[\[[^\]]*\]\]/g, '');
     const at = [...b.matchAll(/<h3 id=/g)].map((m) => m.index);
     if (!at.length || at[0] > 0) at.unshift(0);
     const list = at.map((a, i) => {

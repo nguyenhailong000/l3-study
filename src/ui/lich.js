@@ -710,7 +710,7 @@ const dcol = (d) => {
         m = Math.min(x.e, H1) - a,
         pos = `top:calc(${py(a)} + 1px);height:calc(${((m / (H1 - H0)) * 100).toFixed(3)}% - 2px);left:${(x.l / x.n) * 100}%;width:calc(${100 / x.n}% - 3px)" data-m="${m}`;
       if (x.o)
-        return `<button class="ebk std p-${phase(d)}" style="${pos}" data-a="cd1:${d}" data-k="std" data-s="${x.s}" data-e="${x.s + x.m}" aria-label="Tự học CFA, ${hm(x.s)}, ${x.m} phút"><b>Tự học CFA</b><small class="n">${hm(x.s)}, ${x.m} phút</small><span>${x.o.items.map((t) => tname(t)[0]).join('<br>')}</span>${phase(d) === 'l' ? '<i class="rz"></i>' : ''}</button>`;
+        return `<button class="ebk std p-${phase(d)} ${P.cfa ? 'gc' : ''}" style="${tint(P.cfa)}${pos}" data-a="cd1:${d}" data-k="std" data-s="${x.s}" data-e="${x.s + x.m}" aria-label="Tự học CFA, ${hm(x.s)}, ${x.m} phút"><b>Tự học CFA</b><small class="n">${hm(x.s)}, ${x.m} phút</small><span>${x.o.items.map((t) => tname(t)[0]).join('<br>')}</span>${phase(d) === 'l' ? '<i class="rz"></i>' : ''}</button>`;
       const e = x.v,
         k = isEx(e) ? 'exm' : isCls(e) ? 'cl' : e.free ? 'fr' : '';
       /* sự kiện Google kéo được khi mình có quyền ghi và nó nằm gọn trong một ngày */
@@ -718,7 +718,7 @@ const dcol = (d) => {
       const study =
         o?.own && own(d).some((y) => y.id === e.id) ? o.items.map((t) => tname(t)[0]).join('<br>') : '';
       const drag = e.my ? 'my' : e.rw && window.L3gedit ? 'g' : '';
-      return `<button class="ebk ${study ? `std p-${phase(d)}` : k} ${e.col ? 'gc' : ''}" style="${tint(e.col)}${pos}" data-a="evd:${esc(e.id)}:${d}" ${drag ? `data-k="${drag}" data-id="${esc(e.id)}" data-o="${e.o || ''}" data-s="${mh(e.a)}" data-e="${mh(e.b)}"` : ''} aria-label="${esc(e.t)}, ${e.a} tới ${e.b}"><b>${esc(e.t)}</b><small class="n">${e.a} tới ${e.b}</small>${study ? `<span>${study}</span>` : ''}${drag ? '<i class="rz"></i>' : ''}</button>`;
+      return `<button class="ebk ${study ? `std p-${phase(d)}` : k} ${e.col || (study && P.cfa) ? 'gc' : ''}" style="${tint((study && P.cfa) || e.col)}${pos}" data-a="evd:${esc(e.id)}:${d}" ${drag ? `data-k="${drag}" data-id="${esc(e.id)}" data-o="${e.o || ''}" data-s="${mh(e.a)}" data-e="${mh(e.b)}"` : ''} aria-label="${esc(e.t)}, ${e.a} tới ${e.b}"><b>${esc(e.t)}</b><small class="n">${e.a} tới ${e.b}</small>${study ? `<span>${study}</span>` : ''}${drag ? '<i class="rz"></i>' : ''}</button>`;
     })
     .join('')}${d === P.today && P.now >= H0 ? `<i class="nowl" style="top:${py(P.now)}"></i>` : ''}</div>`;
 };
@@ -835,27 +835,38 @@ VIEW.cal = () => {
 };
 
 /* ---------- ba câu hỏi lần đầu, cũng là phần cài đặt ---------- */
-const MIN5 = [
-  [30, '30 phút'],
-  [60, '1 giờ'],
-  [90, '1 giờ 30'],
-  [120, '2 giờ'],
-  [180, '3 giờ'],
-];
-const bm = () => Math.max(...P.min);
-const chM = (a) =>
-  `<div class="chs w5">${(MIN5.some((x) => x[0] === bm()) ? MIN5 : [...MIN5, [bm(), dur(bm())]].sort((x, y) => x[0] - y[0])).map(([m, t]) => `<button type="button" data-a="${a}:${m}" class="${bm() === m ? 'on' : ''}" aria-pressed="${bm() === m}">${t}</button>`).join('')}</div>`;
 const chS = () =>
   `<div class="chs w2 s6">${SUB.map((s, i) => `<button type="button" data-a="ssu:${i}" class="${P.sub.includes(i) ? 'on' : ''}" aria-pressed="${P.sub.includes(i)}">${P.sub.includes(i) ? ic('ok') : ''}<b>${s.n}</b><small>${s.lm.length} LM</small></button>`).join('')}</div>${P.sub.length < 6 ? '<p class="mu ssn">Lịch chỉ xếp các môn đã chọn. Mock exam vẫn đủ 6 môn như đề thật.</p>' : ''}`;
-const chD = () =>
-  `<div class="chs w7">${DOW.map((d, i) => `<button type="button" data-a="sdy:${i}" class="${P.min[i] ? 'on' : ''}" aria-pressed="${!!P.min[i]}">${d}</button>`).join('')}</div>`;
-const chW = () =>
-  `<div class="chs w2">${Object.entries(WIN)
-    .map(
-      ([k, [n, a, b]]) =>
-        `<button type="button" data-a="swi:${k}" class="${P.win.includes(k) ? 'on' : ''}" aria-pressed="${P.win.includes(k)}"><b>${n}</b><small class="n">${hm(a)} tới ${hm(b)}</small></button>`,
+/* hỏi giờ học theo hai nhóm ngày; chỉnh riêng từng thứ nằm trong phần mở thêm */
+const GRP = [
+  ['T2 tới T6', [0, 1, 2, 3, 4]],
+  ['Cuối tuần', [5, 6]],
+];
+const MINS = [0, 30, 60, 90, 120, 180, 240, 360];
+const one = (a) => (a.every((x) => x === a[0]) ? a[0] : null);
+const wins = (i) => P.wd?.[i] || P.win;
+const hchip = (a, on, body) =>
+  `<button type="button" data-a="${a}" class="${on ? 'on' : ''}" aria-pressed="${on}">${body}</button>`;
+const chG = (g) => {
+  const [name, days] = GRP[g],
+    w = one(days.map((i) => wins(i).join())),
+    m = one(days.map((i) => P.min[i])),
+    on = w === null ? [] : w.split(',');
+  return `<fieldset class="hg"><legend>${name}</legend><p>Khung giờ rảnh</p><div class="chs w2">${Object.entries(
+    WIN,
+  )
+    .map(([k, [n, a, b]]) =>
+      hchip(`gwi:${g}:${k}`, on.includes(k), `<b>${n}</b><small class="n">${hm(a)} tới ${hm(b)}</small>`),
     )
-    .join('')}</div>`;
+    .join(
+      '',
+    )}${hchip(`gwi:${g}:all`, on.length === 4, '<b>Cả ngày</b>')}</div><p>Mỗi ngày học</p><div class="chs w4">${MINS.map(
+    (v) => hchip(`gmn:${g}:${v}`, m === v, v ? dur(v) : 'Nghỉ'),
+  ).join(
+    '',
+  )}</div>${w === null || m === null || !MINS.includes(m) ? '<p class="mu">Các ngày đang đặt khác nhau, xem ở phần chỉnh riêng. Bấm một nút để đặt giống nhau.</p>' : ''}</fieldset>`;
+};
+const hrs = () => `<p class="wsum">Cả tuần: <b class="n">${dur(P.min.reduce((a, b) => a + b, 0))}</b></p>`;
 const chWk = () =>
   `<div class="wdl">${DOW.map((n, i) => {
     const w = P.wd?.[i] || P.win,
@@ -908,36 +919,29 @@ VIEW.setup = () => {
   const S4 = [
     [
       `Xin chào${CFG.n ? `, ${UN}` : ''}`,
-      `Mừng bạn đến với L3 Study. Trả lời 4 câu ngắn, app sẽ xếp lịch học tới tận ngày thi${P.sync ? ' và tự tránh các việc trong Google Calendar của bạn' : ''}.`,
+      `Mừng bạn đến với L3 Study. Trả lời 3 câu ngắn, app sẽ xếp lịch học tới tận ngày thi${P.sync ? ' và tự tránh các việc trong Google Calendar của bạn' : ''}.`,
       `<button class="pr full" data-a="sun">Bắt đầu</button>`,
     ],
     ['Bạn muốn học những môn nào?', 'Đang chọn cả 6 môn. Bỏ chọn môn bạn chưa muốn học.', chS() + nx],
-    [
-      'Mỗi ngày bạn học được bao lâu?',
-      'Chọn mức bạn giữ được cả tuần, không phải ngày rảnh nhất.',
-      chM('sum1') + nx,
-    ],
-    ['Bạn học được những ngày nào?', 'Bỏ chọn ngày bạn muốn nghỉ.', chD() + nx],
-    [
-      'Bạn thường học lúc nào?',
-      'Chọn một hoặc nhiều. Hôm nào kín, app tự tìm giờ trống khác trong ngày.',
-      chW() + nx,
-    ],
+    ['Trong tuần bạn học lúc nào?', 'Hôm nào kín, app tự tìm giờ trống khác trong ngày.', chG(0) + nx],
+    ['Còn cuối tuần?', 'T7 và CN thường rảnh hơn, có thể chọn cả ngày.', chG(1) + hrs() + nx],
     [
       'Lịch của bạn đã sẵn sàng',
       '',
       `<ul class="fnd"><li>${ic('flag')}<span>${exL()}</span></li><li>${ic('cap')}<span>${clL()}</span></li><li>${ic('cal')}<span><b>Google Calendar ${P.sync ? 'đã' : 'chưa'} nối</b><small>${P.sync ? `${P.ev.filter((e) => !e.free && e.d >= P.today && e.d < addD(P.today, 7)).length} việc trong 7 ngày tới. Buổi học tự tránh các giờ này` : 'Buổi học đang xếp theo giờ bạn chọn'}</small></span></li></ul>${statB()}<button class="pr full" data-a="mkplan">Xem lịch của tôi</button>`,
     ],
   ][k];
-  return `<div class="stp1 scr"><div class="sbx">${k ? `<div class="sdt" role="img" aria-label="Bước ${k} trên 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('')}</div>` : `<span class="wlc">${ic('cap')}</span>`}${k ? `<button class="sbk" data-a="sub1">${ic('back')}Quay lại</button>` : ''}<h1>${S4[0]}</h1>${S4[1] ? `<p class="mu">${S4[1]}</p>` : ''}${S4[2]}</div></div>`;
+  return `<div class="stp1 scr"><div class="sbx">${k ? `<div class="sdt" role="img" aria-label="Bước ${k} trên 4">${[1, 2, 3, 4].map((i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('')}</div>` : `<span class="wlc">${ic('cap')}</span>`}${k ? `<button class="sbk" data-a="sub1">${ic('back')}Quay lại</button>` : ''}<h1>${S4[0]}</h1>${S4[1] ? `<p class="mu">${S4[1]}</p>` : ''}${S4[2]}</div></div>`;
 };
 const setS = () =>
-  `<div id="cst"><button class="xcl" data-a="csave" aria-label="Đóng">${ic('x')}</button><h2>Kế hoạch học</h2><h3>Môn học</h3>${chS()}<h3>Giờ học từng thứ</h3>${chWk()}<p class="mu">Sáng 07:00, trưa 11:30, chiều 13:30, tối 18:00 tới 23:00. Buổi học tự né việc trong lịch.</p><h3>Kỳ thi</h3><div class="exr">${exL()}</div><h3>Lịch đang dùng</h3>${P.cals.map((c) => `<label class="ckf"><input type="checkbox" data-c="${esc(c.id)}" ${P.off[c.id] ? '' : 'checked'}><span>${esc(c.n)}</span></label>`).join('')}<button class="pr full" data-a="csave">Xong</button></div>`;
+  `<div id="cst"><button class="xcl" data-a="csave" aria-label="Đóng">${ic('x')}</button><h2>Kế hoạch học</h2><h3>Giờ học</h3>${chG(0)}${chG(1)}${hrs()}<details class="wdx"><summary>Chỉnh riêng từng thứ</summary>${chWk()}</details><p class="mu">Buổi học tự né việc trong lịch.</p><h3>Môn học</h3>${chS()}<h3>Kỳ thi</h3><div class="exr">${exL()}</div><h3>Lịch đang dùng</h3>${P.cals.map((c) => `<label class="ckf"><input type="checkbox" data-c="${esc(c.id)}" ${P.off[c.id] ? '' : 'checked'}><span>${esc(c.n)}</span></label>`).join('')}<button class="pr full" data-a="csave">Xong</button></div>`;
 const reS = () => {
   const c = $('#cst');
   if (c) {
     const s = c.parentElement.scrollTop;
+    const open = $('.wdx', c)?.open;
     c.outerHTML = setS();
+    if (open) $('#cst .wdx').open = true;
     $('#cst').parentElement.scrollTop = s;
   } else draw(0);
 };
@@ -1177,27 +1181,34 @@ Object.assign(A, {
     PLC = null;
     reS();
   },
-  sum1: (m) => {
-    P.min = P.min.map((x) => (x ? +m : 0));
+  gwi: (g, k) => {
+    const days = GRP[g][1],
+      cur = Object.keys(WIN).filter((w) => days.some((i) => wins(i).includes(w))),
+      same = one(days.map((i) => wins(i).join())) !== null;
+    const next =
+      k === 'all'
+        ? Object.keys(WIN)
+        : !same
+          ? [k]
+          : cur.includes(k)
+            ? cur.filter((w) => w !== k)
+            : [...cur, k];
+    if (!next.length) return;
+    P.wd = P.wd || DOW.map(() => [...P.win]);
+    days.forEach((i) => (P.wd[i] = Object.keys(WIN).filter((w) => next.includes(w))));
+    P.win = Object.keys(WIN).filter((w) => P.wd.some((d) => d.includes(w)));
     PLC = null;
     reS();
   },
-  sdy: (i) => {
-    const n = P.min.filter(Boolean).length;
-    if (P.min[i] && n < 2) return;
-    P.min[i] = P.min[i] ? 0 : bm();
-    PLC = null;
-    reS();
-  },
-  swi: (k) => {
-    const on = P.win.includes(k);
-    if (on && P.win.length < 2) return;
-    P.win = Object.keys(WIN).filter((x) => (x === k ? !on : P.win.includes(x)));
+  gmn: (g, m) => {
+    const next = P.min.map((v, i) => (GRP[g][1].includes(i) ? +m : v));
+    if (!next.some(Boolean)) return;
+    P.min = next;
     PLC = null;
     reS();
   },
   sun: () => {
-    st.su = Math.min(5, (st.su || 0) + 1);
+    st.su = Math.min(4, (st.su || 0) + 1);
     draw(1);
   },
   sub1: () => {

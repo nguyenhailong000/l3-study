@@ -164,5 +164,8 @@ export async function sync(f, token, { study, sessions, until, tz = 'Asia/Ho_Chi
     .filter((c) => c.id !== cal.id && c.summary !== STUDY && c.accessRole !== 'freeBusyReader' && c.selected !== false)
     .map((c) => ({ id: c.id, n: c.summaryOverride || c.summary, color: c.backgroundColor, rw: c.accessRole === 'owner' || c.accessRole === 'writer' }));
   const raw = await readEvents(g, cals, now);
-  return { study: cal.id, wrote, cals: cals.map((c) => ({ id: c.n, n: c.n })), raw };
+  /* màu người dùng thấy trên Google: màu gán cho sự kiện, không có thì màu của lịch */
+  const next = await g(`/calendars/${enc(cal.id)}/events?singleEvents=true&orderBy=startTime&maxResults=1&timeMin=${enc(new Date(now).toISOString())}`);
+  const color = COLORS[next.items?.[0]?.colorId - 1] || cal.backgroundColor || '';
+  return { study: cal.id, color, wrote, cals: cals.map((c) => ({ id: c.n, n: c.n })), raw };
 }

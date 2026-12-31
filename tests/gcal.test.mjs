@@ -65,6 +65,8 @@ test('chỉ đọc (không gửi buổi học) thì không ghi; lịch CFA Study
   assert.equal(writes.length, 0);
   assert.deepEqual(out.raw.map((e) => e.id), ['a']);
   assert.deepEqual(out.cals, [{ id: 'Uni', n: 'Uni' }]);
+  const tim = fake([ev(eventId('2027-01-11'), '2027-01-11T19:00:00+07:00', '2027-01-11T20:00:00+07:00', { colorId: '3' })]);
+  assert.equal((await sync(tim.f, 't', { tz, now })).color, '#8e24aa');
 });
 
 test('người dùng gỡ quyền thì trả về null', async () => {
