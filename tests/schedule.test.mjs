@@ -33,3 +33,16 @@ test('việc cả ngày không chặn giờ học, đánh dấu và sự kiện 
   Q.mix();
   assert.deepEqual(Q.P.ev.slice(0, 2).map((e) => e.free), [false, true]);
 });
+
+test('buổi dài được chia quanh việc bận, khung giờ riêng từng thứ, ngoại lệ của sự kiện lặp', () => {
+  const Q = new Function(...Object.keys(env), `${logic}\nreturn { P, setEv, place };`)(...Object.values(env));
+  Object.assign(Q.P, { today: '2027-01-04', now: 0, exam: '2027-01-31', wd: Array.from({ length: 7 }, (_, i) => (i > 4 ? ['s', 't', 'c', 'o'] : ['o'])),
+    my: [{ id: 'my1', t: 'Họp', d: '2027-01-09', a: '11:00', b: '14:00', wk: 1, free: 0, x: { '2027-01-16': 0 } }] });
+  Q.setEv([]);
+  const sat = Q.place('2027-01-09', 600);
+  assert.equal(sat.bl.length, 2);
+  assert.equal(sat.bl.reduce((t, x) => t + x[1], 0), 600);
+  for (const [s, m] of sat.bl) assert(s + m <= 645 || s >= 855, `${s}+${m}`);
+  assert(Q.place('2027-01-05', 60).s >= 1080);
+  assert.deepEqual(Q.P.ev.map((e) => e.d), ['2027-01-09', '2027-01-23', '2027-01-30']);
+});

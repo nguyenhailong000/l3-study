@@ -46,7 +46,7 @@ const html = page
     () =>
       tag(read('vendor/katex.min.js')) +
       tag('window.DATA=' + JSON.stringify(clean).replace(/<\//g, '<\\/')) +
-      ['titles', 'core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real', 'motion']
+      ['titles', 'core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'keo', 'real', 'motion']
         .map((f) => `<script type="text/plain" id="ui-${f}">${safe(read(`src/ui/${f}.js`))}</script>\n`)
         .join('') +
       tag(js),

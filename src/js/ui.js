@@ -9,7 +9,7 @@ import { esc, toast } from './dom.js';
 import { BODIES, KEY, NOTES, S, SETS, VIG, app, notesReady, save } from './state.js';
 import { isWrong, mday, res, streak } from './stats.js';
 
-const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'real', 'motion'];
+const FILES = ['core', 'prac', 'views', 'hoc', 'edit', 'chart', 'lich', 'keo', 'real', 'motion'];
 const script = (name, src = `src/ui/${name}.js`) =>
   new Promise((ok, no) => {
     const el = document.createElement('script');

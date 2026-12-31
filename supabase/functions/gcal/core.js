@@ -62,7 +62,7 @@ export async function writeSessions(g, cal, sessions, until, tz, now) {
   const todo = [];
   const want = new Set();
   for (const x of sessions) {
-    const id = eventId(x.d);
+    const id = eventId(x.d) + (/^b\d$/.test(x.p) ? x.p : '');
     want.add(id);
     const start = local(x.d, x.s);
     const end = local(x.d, x.s + x.m);

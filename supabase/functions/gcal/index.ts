@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
       await db(`google_link?user_id=eq.${user}`, 'DELETE');
       return reply({ connected: false });
     }
-    const sessions = Array.isArray(body.sessions) ? body.sessions.slice(0, 120) : undefined;
+    const sessions = Array.isArray(body.sessions) ? body.sessions.slice(0, 240) : undefined;
     const out = await sync(fetch, token, { study: link.study_cal, sessions, until: body.until, tz: body.tz });
     if (out.study !== link.study_cal) await db(`google_link?user_id=eq.${user}`, 'PATCH', { study_cal: out.study });
 

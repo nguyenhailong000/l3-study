@@ -198,13 +198,14 @@ window.L3sessions = () => {
     until = d;
     if (!o || o.s == null || !o.items.length) continue;
     const names = o.items.map((t) => tname(t));
-    sessions.push({
-      d,
-      s: o.s,
-      m: o.m,
+    const day = {
       title: `Tự học CFA: ${names[0][0]}${names.length > 1 ? `, +${names.length - 1}` : ''}`,
       desc: names.map(([a, b]) => (b ? `${a}. ${b}` : a)).join('\n'),
-    });
+    };
+    /* buổi chia khối: mỗi khối một sự kiện, khối sau thêm đuôi vào id */
+    (o.bl || [[o.s, o.m]]).forEach(([s, m], j) =>
+      sessions.push({ d, s, m, ...(j && { p: 'b' + j }), ...day }),
+    );
   }
   return { sessions, until };
 };
@@ -245,6 +246,8 @@ function hydrate() {
   } else if (P.xm) P.exam = P.xm;
   P.ov = JSON.parse(JSON.stringify(c.ov || {}));
   P.my = JSON.parse(JSON.stringify(c.my || []));
+  P.wd = JSON.parse(JSON.stringify(c.wd || null));
+  P.at = { ...c.at };
   mix();
   P.dn = {};
   Object.values(PG.dn || {}).forEach((x) => (P.dn[x.d] = P.dn[x.d] || []).push(x.task));
@@ -338,6 +341,8 @@ function persist() {
         off: P.off,
         ...(Object.keys(P.ov).length && { ov: P.ov }),
         ...(P.my.length && { my: P.my }),
+        ...(P.wd && { wd: P.wd }),
+        ...(Object.keys(P.at).length && { at: P.at }),
         extra: P.extra,
         exam: P.exam,
         ...(P.xm && { xm: P.xm }),

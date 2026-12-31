@@ -46,6 +46,7 @@ const FILES = [
   'src/ui/core.js',
   'src/ui/edit.js',
   'src/ui/hoc.js',
+  'src/ui/keo.js',
   'src/ui/lich.js',
   'src/ui/motion.js',
   'src/ui/prac.js',
