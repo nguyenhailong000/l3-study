@@ -45,3 +45,19 @@ test('buổi dài được chia quanh việc bận, khung giờ riêng từng th
   assert(Q.place('2027-01-05', 60).s >= 1080);
   assert.deepEqual(Q.P.ev.map((e) => e.d), ['2027-01-09', '2027-01-23', '2027-01-30']);
 });
+
+test('buổi học không bao giờ đè lên sự kiện Bận, kể cả khi người dùng kéo vào đó', () => {
+  const Q = new Function(...Object.keys(env), `${logic}\nreturn { P, setEv, place };`)(...Object.values(env));
+  Object.assign(Q.P, { today: '2027-01-04', now: 0, exam: '2027-01-31', wd: null, win: ['s', 'c', 'o'] });
+  const d = '2027-01-05',
+    t = (v) => `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`,
+    ev = (a, b, free) => ({ id: `${a}`, t: 'x', d, a: t(a), b: t(b), free });
+  const busy = [[480, 600], [720, 780], [1140, 1260]];
+  Q.setEv([...busy.map(([a, b]) => ev(a, b, false)), ev(600, 700, true)]);
+  for (let m = 30; m <= 600; m += 30)
+    for (const at of [undefined, 480, 750, 1200]) {
+      const p = Q.place(d, m, at);
+      for (const [s, len] of p ? p.bl || [[p.s, p.m]] : [])
+        for (const [a, b] of busy) assert.ok(s + len <= a || s >= b, `${m} phút lúc ${t(s)} đè lên ${t(a)}`);
+    }
+});
